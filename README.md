@@ -1,11 +1,5 @@
 # Ramlou
 
-Progressive web app for African geomancy, in French. The app is designed to run on mobile and supports offline use after the first visit.
+Géomancie africaine (tradition sénégalaise). Version 1.4.
 
-## Publish with GitHub Pages
-
-In the repository settings, enable **Pages** with the `main` branch and `/ (root)` as the source. The site entry point is `index.html`.
-
-## Add to iPhone
-
-Open the published HTTPS site in Safari, tap **Share**, then **Add to Home Screen**.
+Application web installable (PWA), hébergée sur GitHub Pages. Fonctionne hors ligne après la première ouverture ; seule l'interprétation par IA demande internet.

@@ -335,6 +335,9 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
         <button class="btn btn-secondary" onclick="showSacrifice()">🕊 Sacrifices (chance · protection · général)</button>
       </div>
       <div class="card" style="padding:10px">
+        <button class="btn btn-primary" onclick="showVerif()">✅ Vérification du tirage</button>
+      </div>
+      <div class="card" style="padding:10px">
         <button class="btn btn-primary" onclick="showSadaka()">🤲 Sadaka du thème (maison par maison)</button>
       </div>
       <div class="card" style="padding:10px"><button class="btn btn-primary" onclick="openAI()">🤖 Interpréter avec l'IA (Claude / Gemini)</button></div>
@@ -512,6 +515,16 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
         <button class="close-btn" onclick="closeModal('sadakaModal')">✕</button>
       </div>
       <div id="sadakaContent"></div>
+    </div>
+  </div>
+
+  <div id="verifModal" class="modal-overlay" style="display:none" onclick="closeModal('verifModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-hdr">
+        <span class="eyebrow">Vérification du tirage</span>
+        <button class="close-btn" onclick="closeModal('verifModal')">✕</button>
+      </div>
+      <div id="verifContent"></div>
     </div>
   </div>
 
@@ -748,6 +761,7 @@ function getInterp(figure,house){
 let state={
   mothers:[null,null,null,null],
   chart:null,
+  year:1,
   title:"",
   timestamp:null,
   currentId:null,
@@ -1042,7 +1056,7 @@ function finalizeTheme(mothers,title){
   const chart=buildChart(mothers);
   const now=new Date();
   const id=`${now.getTime()}_${Math.random().toString(36).slice(2,6)}`;
-  state.mothers=mothers;state.chart=chart;state.title=title;
+  state.mothers=mothers;state.chart=chart;state.year=1;state.title=title;
   state.timestamp=now.toISOString();state.currentId=id;state.notes="";state.selectedHouse=null;
 
   const entry={id,title,timestamp:now.toISOString(),mothers,notes:""};
@@ -1069,12 +1083,13 @@ function renderResult(){
   const ts=timestamp?new Date(timestamp).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"";
   document.getElementById("resultHeader").innerHTML=`
     <div class="theme-title-row">
-      <span class="theme-title">${title}</span>
+      <span class="theme-title">${title}${state.year>1?` <span style="color:var(--gold3);font-size:.8em">· ${state.year}ème année</span>`:""}</span>
       <span class="theme-date">${ts}</span>
     </div>
-    <span class="eyebrow">Mères tracées</span>
+    <div style="display:flex;gap:6px;margin:6px 0 10px">${[1,2,3].map(y=>`<button onclick="setYear(${y})" style="flex:1;padding:7px 4px;border-radius:10px;font-size:12px;cursor:pointer;border:1px solid ${state.year===y?"var(--gold)":"rgba(255,255,255,.15)"};background:${state.year===y?"rgba(244,169,66,.18)":"transparent"};color:${state.year===y?"var(--gold2)":"var(--text2)"}">${y===1?"1ère":y+"ème"} année</button>`).join("")}</div>
+    <span class="eyebrow">${state.year>1?"Mères de la "+state.year+"ème année":"Mères tracées"}</span>
     <div class="mothers-preview">
-      ${[...mothers].reverse().map((m,i)=>{const ri=3-i;const fig=figByCode(m);
+      ${chart.slice(0,4).map(c=>c.code).reverse().map((m,i)=>{const ri=3-i;const fig=figByCode(m);
         return`<div class="mother-cell"><span class="ml">M${ri+1}</span>${dotsHTML(m,"sm")}<span class="mn">${fig?.name||""}</span></div>`;
       }).join("")}
     </div>`;
@@ -1270,6 +1285,7 @@ function buildAIPrompt(){
   let t=`${AI_ROLE}\n\nQuestion / intitulé du thème : ${title||"non précisé"}\n`;
   if(notes&&notes.trim())t+=`Contexte donné par le consultant : ${notes.trim()}\n`;
   t+=`\nLes 16 maisons (M1 à M4 mères, M5 à M8 filles, M9 à M12 nièces, M13 et M14 témoins, M15 juge, M16 réconciliateur) :\n${lines}\n\nSacrifice de la chance (M11) : ${at(11).figure?.sacrifice||"—"}\nSacrifice de la protection (M12) : ${at(12).figure?.sacrifice||"—"}\nSacrifice général : ${gen.figure?gen.figure.name+" — "+(gen.figure.sacrifice||"—"):"—"}\n`;
+  {const sr=computeSadakaRes(chart);t+=`\nSadaka du résultat (M2+M4 = ${sr.figA?.name||sr.a} ; M7+M16 = ${sr.figB?.name||sr.b} ; résultat ${sr.figure?.name||sr.code}) : ${sr.texte}\n`;}
   return t;
 }
 function openAI(){
@@ -1435,6 +1451,117 @@ function ttsTest(){ttsStart("Bienvenue dans Ramlou. Ceci est un test de la lectu
 })();
 
 /* ════════════════════════════════════════════════════════════════
+   2ème / 3ème ANNÉE
+   Les mères de l'année suivante sont M16, M13, M15, M14 du thème précédent.
+════════════════════════════════════════════════════════════════ */
+function yearMothers(base,year){
+  let m=base;
+  for(let y=1;y<year;y++){const c=buildChart(m).map(e=>e.code);m=[c[15],c[12],c[14],c[13]];}
+  return m;
+}
+function setYear(y){
+  if(!state.mothers||state.mothers.some(m=>!m))return;
+  state.year=y;state.chart=buildChart(yearMothers(state.mothers,y));state.selectedHouse=null;
+  renderResult();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   VÉRIFICATION DU TIRAGE
+════════════════════════════════════════════════════════════════ */
+const FIG_ORDER=["1121","1222","2111","2212","1111","1212","2122","2221","1122","1221","2112","2211","1112","1211","2121","2222"];
+const shiftFig=(code,n)=>FIG_ORDER[(FIG_ORDER.indexOf(code)+n)%16];
+const RECH_SUJETS=[["choseRecherchee","Chose recherchée",6],["temoignage","Témoignage",2],["amour","Amour",4],["argent","Argent",13],["travail","Travail",5],["route","Route",8]];
+function computeVerif(chart){
+  const c=chart.map(e=>e.code),H=i=>c[i-1],has=code=>c.map((x,i)=>x===code?i+1:0).filter(Boolean);
+  // recherche dans le thème et en cachette
+  const cachette=code=>{for(let i=0;i<16;i++)if(addCodes(c[i],FIG_ORDER[i])===code)return i+1;return 0;};
+  const rech=RECH_SUJETS.map(([k,l,n])=>{const code=shiftFig(c[0],n);return{k,l,code,houses:has(code),cach:cachette(code)};});
+  // figure idéale
+  const g=[[1,5,9,13],[2,6,10,14],[3,7,11,15],[4,8,12,16]];
+  let figs=[];for(let l=0;l<4;l++)for(const grp of g)figs.push(grp.map(h=>H(h)[l]).join(""));
+  while(figs.length>1){const n=[];for(let i=0;i<figs.length;i+=2)n.push(addCodes(figs[i],figs[i+1]));figs=n;}
+  const ideal=figs[0];
+  // sacrifice général
+  const gen=H(1)[0]+H(2)[1]+H(3)[2]+H(4)[3];
+  // gain
+  const gA=H(5)[2]+H(7)[2]+H(11)[2]+H(14)[2],gB=H(7),gC=addCodes(gA,gB),gainOpen=parseInt(gC[2])%2===1;
+  // équilibre
+  const pts=code=>[...code].reduce((a,b)=>a+ +b,0);
+  const droite=[1,2,3,4,9,10,13,16].reduce((a,h)=>a+pts(H(h)),0),gauche=[5,6,7,8,11,12,14,15].reduce((a,h)=>a+pts(H(h)),0);
+  const elem=[0,1,2,3].map(l=>c.reduce((a,x)=>a+ +x[l],0));
+  return{rech,ideal,idealIn:has(ideal),gen,genIn:has(gen),gain:{gA,gB,gC,open:gainOpen},droite,gauche,diff:droite-gauche,elem};
+}
+function showVerif(){
+  if(!state.chart)return;
+  const v=computeVerif(state.chart),nm=code=>escHTML(figByCode(code)?.name||code);
+  const ok=b=>`<span style="color:${b?"#7dcf96":"#e08080"};font-weight:bold">${b?"✔":"✘"}</span>`;
+  const where=h=>h.length?"maison "+h.join(", "):"absente";
+  const box=(t,body)=>`<div style="margin-bottom:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(244,169,66,.25);background:rgba(244,169,66,.05)"><div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold3);margin-bottom:6px">${t}</div>${body}</div>`;
+  const line=(code,txt)=>`<div style="display:flex;gap:10px;align-items:center;margin:4px 0"><div>${dotsHTML(code,"sm")}</div><div style="flex:1;font-size:12.5px;color:var(--text)">${txt}</div></div>`;
+  const tem=v.rech.find(r=>r.k==="temoignage");
+  const yearTxt=state.year>1?` (${state.year}ème année)`:"";
+  let h=`<div style="font-size:13px;color:var(--gold2);margin-bottom:10px">${state.title?escHTML(state.title):"Tirage en cours"}${yearTxt}</div>`;
+  h+=box("Le tirage dit-il vrai ?",
+    line(tem.code,`${ok(tem.houses.length)} <b>Témoignage</b> : ${nm(tem.code)} — ${where(tem.houses)}${!tem.houses.length&&tem.cach?` · en cachette (maison ${tem.cach})`:""}`)+
+    line(v.ideal,`${ok(v.idealIn.length)} <b>Figure idéale</b> : ${nm(v.ideal)} — ${where(v.idealIn)}`)+
+    line(v.gen,`${ok(v.genIn.length)} <b>Figure du sacrifice général</b> : ${nm(v.gen)} — ${where(v.genIn)}`)+
+    `<div style="font-size:12.5px;color:var(--text);margin-top:8px">Signes présents : <b style="color:var(--gold2)">${[tem.houses.length,v.idealIn.length,v.genIn.length].filter(Boolean).length} / 3</b>. Plus il y a de signes présents, plus le tirage est confirmé.</div>`);
+  h+=box("Ouverture du gain (Sɔrɔ)",
+    `<div style="display:flex;gap:12px;align-items:center;justify-content:center;font-size:11px;color:var(--text2);text-align:center;margin-bottom:6px">
+      <div>M5·M7·M11·M14<div style="margin:4px 0">${dotsHTML(v.gain.gA,"sm")}</div>${nm(v.gain.gA)}</div><div style="color:var(--gold)">+</div>
+      <div>M7<div style="margin:4px 0">${dotsHTML(v.gain.gB,"sm")}</div>${nm(v.gain.gB)}</div><div style="color:var(--gold)">=</div>
+      <div>Résultat<div style="margin:4px 0">${dotsHTML(v.gain.gC,"sm")}</div>${nm(v.gain.gC)}</div></div>
+     <div style="font-size:13px;text-align:center">${ok(v.gain.open)} <b style="color:${v.gain.open?"#7dcf96":"#e08080"}">${v.gain.open?"Le gain est ouvert":"Le gain n'est pas ouvert"}</b></div>
+     ${v.gain.open?"":`<div style="font-size:12px;color:var(--text);margin-top:6px">Remède : tracer ces 3 figures 4 fois sur un œuf et le casser à un carrefour.</div>`}`);
+  h+=box("Recherche dans le thème",v.rech.filter(r=>r.k!=="temoignage").map(r=>line(r.code,`<b>${r.l}</b> : ${nm(r.code)} — ${r.houses.length?ok(true)+" "+where(r.houses):r.cach?"en cachette (maison "+r.cach+")":ok(false)+" absente"}`)).join(""));
+  h+=box("Équilibre du thème",
+    `<div style="font-size:12.5px;color:var(--text)">Droite : <b>${v.droite}</b> · Gauche : <b>${v.gauche}</b> · Différence : <b style="color:var(--gold2)">${v.diff}</b></div>
+     <div style="font-size:12.5px;color:var(--text);margin-top:4px">Feu : <b>${v.elem[0]}</b> · Air : <b>${v.elem[1]}</b> · Eau : <b>${v.elem[2]}</b> · Terre : <b>${v.elem[3]}</b></div>
+     <div style="font-size:11px;color:var(--text2);margin-top:4px">Points comptés sur les 16 maisons (1 point = 1, 2 points = 2), ligne par ligne pour les éléments.</div>`);
+  h+=`<p style="font-size:11px;color:var(--text3);margin-top:6px">Règles reprises de l'application Géomancie Africaine Pro. Orientation traditionnelle, à confirmer par un géomancien expérimenté.</p>`;
+  document.getElementById("verifContent").innerHTML=h;
+  document.getElementById("verifModal").style.display="flex";
+}
+
+/* ════════════════════════════════════════════════════════════════
+   SADAKA DU RÉSULTAT : (M2 + M4) + (M7 + M16)
+   Méthode « Ramli Cire Sadaka » (tradition hausa), traduite en français
+════════════════════════════════════════════════════════════════ */
+const SADAKA_RES={
+  "1121":"Égorger un coq rouge, ou donner de la viande rouge, ou 7 noix de cola rouges, ou 7 boîtes d'allumettes, ou des vêtements rouges.",
+  "1222":"Donner 7 noix de cola blanches, ou des vêtements blancs, ou des bonbons blancs, ou du lait caillé avec de la fura (boule de mil).",
+  "2111":"Donner beaucoup de dattes (environ un demi-bol ou deux boîtes), ou du lait, ou des vêtements blancs.",
+  "2212":"Donner 7 noix de cola blanches, ou de la fura avec du lait caillé.",
+  "1111":"Donner une poule tachetée, ou de la fura avec du lait caillé, ou des colas blanches, ou des vêtements blancs.",
+  "1212":"Donner une pintade, ou un animal noir et blanc, ou des arachides ; ou bien dissoudre du sel dans l'eau et aller le verser au bord de la route.",
+  "2122":"Donner de la viande rouge, ou une poule rouge, ou des colas, ou des vêtements rouges.",
+  "2221":"Mettre 7 gros morceaux de charbon dans un sachet noir et les jeter dans un autre endroit ; ou donner des beignets de riz (massa) ou des patates douces.",
+  "1122":"Donner de l'argent (somme modeste ou plus) sur lequel on a soufflé la Fatiha et la sourate Yasin, et le remettre au muezzin.",
+  "1221":"Donner 7 œufs, en dessinant cette figure sur chacun. Si cette figure tombe en maison 11, celui qui les cuit peut en manger en les écalant de la main gauche ; si elle tombe dans une autre maison, il ne doit pas en manger.",
+  "2112":"Donner un coq blanc ou une poule, ou des colas blanches ; ou bien dissoudre du sel dans l'eau et le verser par terre.",
+  "2211":"Donner des chaussures neuves, ou des beignets ; ou faire cuire la viande d'une vache noire et la donner en aumône.",
+  "1112":"Donner de la fura avec du lait caillé, ou un coq blanc.",
+  "1211":"Donner des arachides rouges, ou du lait.",
+  "2121":"Donner des vêtements, ou des colas blanches ; ou égorger une vache blanche ou un coq blanc.",
+  "2222":"Donner une poule tachetée frite, ou des arachides salées, ou un tissu blanc."
+};
+function computeSadakaRes(chart){
+  const c=id=>chart.find(e=>e.houseId===id).code;
+  const a=addCodes(c(2),c(4)),b=addCodes(c(7),c(16)),code=addCodes(a,b);
+  const fig=figByCode(code);
+  let texte=SADAKA_RES[code]||"—";
+  if(code==="1221"){const m11=chart.find(e=>e.houseId===11).code==="1221";
+    texte+=m11?" Dans ce thème, la figure est en maison 11 : celui qui cuit les œufs peut en manger.":" Dans ce thème, la figure n'est pas en maison 11 : celui qui cuit les œufs ne doit pas en manger.";}
+  return{a,b,code,figA:figByCode(a),figB:figByCode(b),figure:fig,texte};
+}
+function speakSadakaRes(){
+  if(!state.chart)return;
+  if((tts.playing||tts.paused)&&tts.src==="sadakaRes"){ttsStop();return;}
+  const r=computeSadakaRes(state.chart),n=f=>f?f.name:"inconnue";
+  ttsStart(`Sadaka du résultat. Maisons 2 et 4 donnent ${n(r.figA)}. Maisons 7 et 16 donnent ${n(r.figB)}. Le résultat est ${n(r.figure)}. ${r.texte}`,"sadakaRes");
+}
+
+/* ════════════════════════════════════════════════════════════════
    SADAKA (maison par maison)
 ════════════════════════════════════════════════════════════════ */
 function showSadaka(){
@@ -1469,7 +1596,20 @@ function showSadaka(){
         <div style="font-size:12px;color:var(--text);margin-top:2px">🕊 ${f&&f.sacrifice?escHTML(f.sacrifice):"—"}${f&&f.direction?` <span style="color:var(--text2)">· ${escHTML(f.direction)}</span>`:""}</div>
       </div></div>`;}).join("");
   const ttl=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><div style="font-size:13px;color:var(--gold2)">${state.title?escHTML(state.title):"Tirage en cours"}</div><button class="fix-btn-ghost" onclick="closeModal('sadakaModal');renderResult();showPage('result')">Voir le thème</button></div>`;
-  document.getElementById("sadakaContent").innerHTML=ttl+
+  const sr=computeSadakaRes(state.chart),fn=f=>f?escHTML(f.name):"—";
+  const resHtml=`<div style="margin-bottom:12px;padding:12px;border-radius:12px;border:1px solid var(--gold);background:rgba(244,169,66,.10)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold3)">🤲 Sadaka du résultat</div>
+      <button class="close-btn" title="Lire à voix haute" onclick="event.stopPropagation();speakSadakaRes()">🔊</button></div>
+    <div style="display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0;flex-wrap:wrap;font-size:11px;color:var(--text2);text-align:center">
+      <div>M2 + M4<div style="margin:4px 0">${dotsHTML(sr.a,"sm")}</div>${fn(sr.figA)}</div>
+      <div style="font-size:16px;color:var(--gold)">+</div>
+      <div>M7 + M16<div style="margin:4px 0">${dotsHTML(sr.b,"sm")}</div>${fn(sr.figB)}</div>
+      <div style="font-size:16px;color:var(--gold)">=</div>
+      <div style="color:var(--gold2);font-size:13px"><b>Résultat</b><div style="margin:4px 0">${dotsHTML(sr.code,"sm")}</div><b>${fn(sr.figure)}</b></div>
+    </div>
+    <div style="font-size:13px;color:var(--text);line-height:1.5">${escHTML(sr.texte)}</div></div>`;
+  document.getElementById("sadakaContent").innerHTML=ttl+resHtml+
     head("⚖ Le Juge (M15)","Synthèse du thème : sa sadaka est à placer en premier.",judge)+
     head("✦ Confirmation (M16)","Sentence finale.",sent)+
     `<div style="margin:12px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold3)">Les trois sacrifices</div>${keyHtml}`+
@@ -1483,7 +1623,7 @@ function showSadaka(){
    CACHETTE
 ════════════════════════════════════════════════════════════════ */
 function showCachette(){
-  const mothers=state.mothers;
+  const mothers=state.chart?state.chart.slice(0,4).map(c=>c.code):state.mothers;
   const code=computeCachette(mothers);
   const fig=figByCode(code);
   document.getElementById("cachetteContent").innerHTML=
@@ -1786,7 +1926,7 @@ function renderHistory(){
 function sadakaFromHistory(id){
   const entry=state.history.find(h=>h.id===id);
   if(!entry)return;
-  state.mothers=entry.mothers;state.chart=buildChart(entry.mothers);
+  state.mothers=entry.mothers;state.chart=buildChart(entry.mothers);state.year=1;
   state.title=entry.title;state.timestamp=entry.timestamp;
   state.notes=entry.notes||"";state.currentId=entry.id;state.selectedHouse=null;
   showSadaka();
@@ -1795,7 +1935,7 @@ function sadakaFromHistory(id){
 function loadHistoryEntry(id){
   const entry=state.history.find(h=>h.id===id);
   if(!entry)return;
-  state.mothers=entry.mothers;state.chart=buildChart(entry.mothers);
+  state.mothers=entry.mothers;state.chart=buildChart(entry.mothers);state.year=1;
   state.title=entry.title;state.timestamp=entry.timestamp;
   state.notes=entry.notes||"";state.currentId=entry.id;state.selectedHouse=null;
   renderResult();showPage("result");
