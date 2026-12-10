@@ -12,7 +12,6 @@
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="apple-touch-icon" href="icons/icon-180.png"/>
 <link rel="icon" href="icons/icon-192.png"/>
-
 <style>
 :root{
   --bg:#03060b; --bg2:#0d1117; --bg3:#141b24; --bg4:#1a2535;
@@ -115,6 +114,13 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
 .pyr-cell.repeated{border-color:rgba(244,169,66,.45)}
 .pyr-cell .pnum{font-size:9px;color:var(--text3)}
 .pyr-cell .rbadge{position:absolute;top:2px;right:2px;font-size:7px;background:var(--gold);color:#1a0e00;border-radius:3px;padding:0 2px;font-weight:700}
+.pyr-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px 3px;width:100%;max-width:440px;margin:4px auto 4px;padding:8px 6px 2px;box-sizing:border-box}
+.pyr-slot{display:flex;justify-content:center}
+.pyr-grid .pyr-cell{width:auto;min-width:0;max-width:100%;padding:5px 2px}
+.pyr-grid .pyr-slot.s1 .pyr-cell{width:100%}
+.pyr-grid .pyr-slot.s2 .pyr-cell,.pyr-grid .pyr-slot.s4 .pyr-cell,.pyr-grid .pyr-slot.s8 .pyr-cell{width:52px}
+.pyr-grid .pyr-cell .rbadge{top:-6px;right:-3px;font-size:8px;padding:1px 3px}
+.pyr-cell .pname{font-size:8.5px;line-height:1.1;color:var(--gold2);text-align:center;word-break:break-word;max-width:100%}
 .pyr-hint{text-align:center;font-size:10.5px;color:var(--text3);margin-bottom:10px}
 
 /* ── DETAIL PANEL ── */
@@ -323,7 +329,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
         <p style="font-size:12px;color:var(--text2);margin-top:8px">Une figure apparaissant plusieurs fois traduit une insistance du thème sur ce registre.</p>
       </div>
       <div class="pyramid" id="pyramidDiv"></div>
-      <p class="pyr-hint">Lecture de droite à gauche · maison 1 à droite · maison 16 en bas</p>
+      <p class="pyr-hint">Lecture de droite à gauche · M1 à droite · M16 en bas à droite</p>
       <div id="detailPanel" style="display:none" class="detail-panel"></div>
       <div class="card" style="padding:10px;background:rgba(244,169,66,.07);border-color:rgba(244,169,66,.35)">
         <button class="btn btn-primary" onclick="showRecap()">✦ Récapitulatif du thème</button>
@@ -1106,18 +1112,21 @@ function renderResult(){
 
   // Pyramid
   const pDiv=document.getElementById("pyramidDiv");
-  pDiv.innerHTML=PYRAMID_ROWS.map(row=>`<div class="pyramid-row">
-    ${row.map(hid=>{
+  pDiv.className="pyr-grid";
+  const PYR_LAYOUT=[[8,1,1],[7,2,1],[6,3,1],[5,4,1],[4,5,1],[3,6,1],[2,7,1],[1,8,1],
+    [12,1,2],[11,3,2],[10,5,2],[9,7,2],[14,1,4],[13,5,4],[15,1,8],[16,8,1]];
+  const pyrRow=h=>h<=8?1:h<=12?2:h<=14?3:h===15?4:5;
+  pDiv.innerHTML=PYR_LAYOUT.map(([hid,col,span])=>{
       const ent=chart.find(c=>c.houseId===hid);
       const isSel=selectedHouse===hid;
       const isRep=repeated.has(ent.code);
-      return`<div class="pyr-cell ${isSel?"selected":""} ${isRep?"repeated":""}" onclick="selectHouse(${hid})">
+      return`<div class="pyr-slot s${span}" style="grid-row:${pyrRow(hid)};grid-column:${col} / span ${span}"><div class="pyr-cell ${isSel?"selected":""} ${isRep?"repeated":""}" onclick="selectHouse(${hid})">
+        <span class="pnum">M${hid}</span>
         ${dotsHTML(ent.code,"sm")}
-        <span class="pnum">${hid}</span>
+        <span class="pname">${ent.figure?.name||""}</span>
         ${isRep?`<span class="rbadge">×${counts[ent.code]}</span>`:""}
-      </div>`;
-    }).join("")}
-  </div>`).join("");
+      </div></div>`;
+  }).join("");
 
   // Detail panel
   const dp=document.getElementById("detailPanel");
@@ -2313,7 +2322,7 @@ function chartRoundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-
 function drawChartCanvas(){
   const{chart,title}=state;
   const at=id=>chart.find(e=>e.houseId===id);
-  const W=1080,gx=30,gy=140,gw=1020,rh=196,H=gy+4*rh+60;
+  const W=1080,gx=30,gy=140,gw=1020,rh=196,NR=5,H=gy+NR*rh+60;
   const c=document.createElement("canvas");c.width=W;c.height=H;
   const g=c.getContext("2d");
   g.fillStyle="#fff";g.fillRect(0,0,W,H);
@@ -2324,12 +2333,14 @@ function drawChartCanvas(){
     [[8,gw/8],[7,gw/8],[6,gw/8],[5,gw/8],[4,gw/8],[3,gw/8],[2,gw/8],[1,gw/8]],
     [[12,gw/4],[11,gw/4],[10,gw/4],[9,gw/4]],
     [[14,gw/2],[13,gw/2]],
-    [[15,gw-123],[16,123]]
+    [[15,gw/4,gx+gw*3/8]],
+    [[16,gw/8,gx+gw*7/8]]
   ];
   g.strokeStyle="#000";g.lineWidth=3;
   rows.forEach((row,ri)=>{
     let x=gx;const y=gy+ri*rh;
-    row.forEach(([id,w])=>{
+    row.forEach(([id,w,x0])=>{
+      if(x0!==undefined)x=x0;
       g.strokeRect(x,y,w,rh);
       const e=at(id),cx=x+w/2;
       g.fillStyle="#1a2535";g.font="24px Arial, sans-serif";g.textAlign="right";g.fillText(String(id),x+w-10,y+28);
@@ -2345,8 +2356,8 @@ function drawChartCanvas(){
       x+=w;
     });
   });
-  g.fillStyle="#12a3a3";g.font="bold 26px Arial, sans-serif";g.textAlign="left";g.fillText("Ramlou",gx,gy+4*rh+40);
-  g.fillStyle="#6b7280";g.font="16px Arial, sans-serif";g.textAlign="right";g.fillText("Lecture de droite à gauche · maison 1 à droite",gx+gw,gy+4*rh+40);
+  g.fillStyle="#12a3a3";g.font="bold 26px Arial, sans-serif";g.textAlign="left";g.fillText("Ramlou",gx,gy+NR*rh+40);
+  g.fillStyle="#6b7280";g.font="16px Arial, sans-serif";g.textAlign="right";g.fillText("Lecture de droite à gauche · M1 à droite · M16 sous M1",gx+gw,gy+NR*rh+40);
   return c;
 }
 async function prepareChartImage(){
