@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="apple-touch-icon" href="icons/icon-180.png"/>
 <link rel="icon" href="icons/icon-192.png"/>
+
 <style>
 :root{
   --bg:#03060b; --bg2:#0d1117; --bg3:#141b24; --bg4:#1a2535;
@@ -108,19 +109,18 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
 
 /* ── PYRAMID ── */
 .pyramid{display:flex;flex-direction:column;align-items:center;gap:7px;margin:8px 0 4px}
+.pyr-grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));column-gap:3px;row-gap:10px;width:100%;max-width:560px;margin:8px auto 4px;padding:6px 5px 0;box-sizing:border-box}
+.pyr-grid .pyr-cell{width:auto;min-width:0;grid-column-end:span 2;padding:5px 1px 6px}
+.pyr-cell .plabel{font-size:10px;font-weight:700;color:var(--text2);letter-spacing:.02em}
+.pyr-grid .pyr-cell .rbadge{top:-6px;right:-3px;font-size:8px;padding:1px 3px}
+.pyr-cell .pnn{display:block;font-size:8.5px;font-weight:600;color:var(--gold2)}
+.pyr-cell .pname{font-size:8.5px;line-height:1.15;color:var(--text);text-align:center;word-break:break-word;hyphens:auto}
 .pyramid-row{display:flex;gap:5px;justify-content:center}
 .pyr-cell{display:flex;flex-direction:column;align-items:center;gap:4px;width:40px;padding:6px 2px;border-radius:9px;border:1px solid rgba(244,169,66,.18);background:rgba(244,169,66,.03);cursor:pointer;position:relative;transition:all .15s}
 .pyr-cell.selected{border-color:var(--gold);background:rgba(244,169,66,.1)}
 .pyr-cell.repeated{border-color:rgba(244,169,66,.45)}
 .pyr-cell .pnum{font-size:9px;color:var(--text3)}
 .pyr-cell .rbadge{position:absolute;top:2px;right:2px;font-size:7px;background:var(--gold);color:#1a0e00;border-radius:3px;padding:0 2px;font-weight:700}
-.pyr-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px 3px;width:100%;max-width:440px;margin:4px auto 4px;padding:8px 6px 2px;box-sizing:border-box}
-.pyr-slot{display:flex;justify-content:center}
-.pyr-grid .pyr-cell{width:auto;min-width:0;max-width:100%;padding:5px 2px}
-.pyr-grid .pyr-slot.s1 .pyr-cell{width:100%}
-.pyr-grid .pyr-slot.s2 .pyr-cell,.pyr-grid .pyr-slot.s4 .pyr-cell,.pyr-grid .pyr-slot.s8 .pyr-cell{width:52px}
-.pyr-grid .pyr-cell .rbadge{top:-6px;right:-3px;font-size:8px;padding:1px 3px}
-.pyr-cell .pname{font-size:8.5px;line-height:1.1;color:var(--gold2);text-align:center;word-break:break-word;max-width:100%}
 .pyr-hint{text-align:center;font-size:10.5px;color:var(--text3);margin-bottom:10px}
 
 /* ── DETAIL PANEL ── */
@@ -269,6 +269,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
         <h2>Ramlou</h2>
         <p>16 figures · 16 maisons · tracé du sable</p>
       </div>
+      <div id="langBar" data-notr style="display:flex;justify-content:center;gap:6px;margin:-4px 0 14px"></div>
       <div class="home-actions">
         <button class="home-btn" onclick="startTracing()">
           <div class="hb-icon">✦</div>
@@ -282,6 +283,18 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
           <div class="hb-icon">📖</div>
           <div class="hb-text"><h3>Cahier du Géomancien</h3><p>Historique de vos thèmes tracés</p></div>
         </button>
+        <button class="home-btn" onclick="startMatch()">
+          <div class="hb-icon">⚽</div>
+          <div class="hb-text"><h3>Match de football</h3><p>Lecture du match, historique et réussite</p></div>
+        </button>
+        <button class="home-btn" onclick="showRecettes('sac')">
+          <div class="hb-icon">🧪</div>
+          <div class="hb-text"><h3>Recettes et secrets</h3><p>Sacrifices des figures, jours et heures</p></div>
+        </button>
+        <button class="home-btn" onclick="showApprendre()">
+          <div class="hb-icon">🎓</div>
+          <div class="hb-text"><h3>Apprendre la géomancie</h3><p>Cours, figures, maisons et quiz</p></div>
+        </button>
         <button class="home-btn" onclick="showTab('chapelet')">
           <div class="hb-icon">📿</div>
           <div class="hb-text"><h3>Chapelet</h3><p>Compteur de invocations</p></div>
@@ -291,7 +304,6 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
           <div class="hb-text"><h3>Bibliothèque</h3><p>Figures, maisons, références</p></div>
         </button>
       </div>
-      <div class="footer-note">bodediop.com — Mamadou Hamath Diop</div>
     </div>
 
     <!-- ═══════════════════════════════ TRACÉ ═══════════════════════════════ -->
@@ -330,6 +342,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
       </div>
       <div class="pyramid" id="pyramidDiv"></div>
       <p class="pyr-hint">Lecture de droite à gauche · M1 à droite · M16 en bas à droite</p>
+      <div style="text-align:center;margin:-4px 0 10px"><button class="btn btn-sm btn-ghost" id="numBtn" style="width:auto" onclick="toggleNumerotation()">Numérotation</button></div>
       <div id="detailPanel" style="display:none" class="detail-panel"></div>
       <div class="card" style="padding:10px;background:rgba(244,169,66,.07);border-color:rgba(244,169,66,.35)">
         <button class="btn btn-primary" onclick="showRecap()">✦ Récapitulatif du thème</button>
@@ -344,17 +357,23 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
         <button class="btn btn-primary" onclick="showVerif()">✅ Vérification du tirage</button>
       </div>
       <div class="card" style="padding:10px">
+        <button class="btn btn-secondary" onclick="showRecettes('theme')">🧪 Recettes et secrets pour ce thème</button>
+      </div>
+      <div class="card" style="padding:10px">
+        <button class="btn btn-secondary" onclick="showMatchReading()">⚽ Lecture du match (football)</button>
+      </div>
+      <div class="card" style="padding:10px">
         <button class="btn btn-primary" onclick="showSadaka()">🤲 Sadaka du thème (maison par maison)</button>
       </div>
       <div class="card" style="padding:10px"><button class="btn btn-primary" onclick="openAI()">🤖 Interpréter avec l'IA (Claude / Gemini)</button></div>
       <div class="card" style="padding:10px">
         <button class="btn btn-secondary" onclick="showCachette()">🔍 Cachette (figure cachée)</button>
       </div>
-      <div class="card" style="padding:10px"><button class="btn btn-primary" onclick="showAnalyse()">🔎 Analyse du thème (Raml Glossaire)</button></div>
+      <div class="card" style="padding:10px"><button class="btn btn-primary" onclick="showAnalyse()">🔎 Analyse approfondie du thème</button></div>
       <div class="card" style="padding:10px"><button class="btn btn-secondary" onclick="openExport()">📤 Exporter vers une IA (ChatGPT / WhatsApp)</button></div>
       <div class="card" style="padding:10px"><button class="btn btn-primary" onclick="showCombi()">🔀 Combinaisons des figures du tirage</button></div>
       <div class="card" style="padding:10px"><button class="btn btn-secondary" onclick="showAdv()">🧮 Calculs du Livre (Damir, Bases d'Or, verdict)</button></div>
-      <div class="card" style="padding:10px"><button class="btn btn-secondary" onclick="showLivre()">📚 Livre — Chroniques Géomantiques</button></div>
+      <div class="card" style="padding:10px"><button class="btn btn-secondary" onclick="showLivre()">📚 Livre de géomancie</button></div>
       <div class="card" style="padding:10px">
         <button class="btn btn-secondary" onclick="showSacla()">🔢 Sacla</button>
       </div>
@@ -373,6 +392,9 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
     <div class="page" id="page-adv"><div id="advRoot"></div></div>
     <div class="page" id="page-combi"><div id="combiRoot"></div></div>
     <div class="page" id="page-livre"><div id="livreRoot"></div></div>
+    <div class="page" id="page-recettes"><div id="recettesRoot"></div></div>
+    <div class="page" id="page-match"><div id="matchRoot"></div></div>
+    <div class="page" id="page-apprendre"><div id="apprendreRoot"></div></div>
     <div class="page" id="page-fullreading">
       <div class="card" id="frHeader"></div>
       <div id="frContent"></div>
@@ -402,11 +424,19 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
           <button class="btn btn-secondary btn-sm" onclick="setChapMax(1000)">1000</button>
         </div>
       </div>
+      <div class="card">
+        <input type="text" id="chapLib" maxlength="60" placeholder="Libellé / notes (ex. Ya Latif)" oninput="chapOpt('lib',this.value)"/>
+        <div style="display:flex;gap:18px;margin-top:10px;font-size:13px;color:var(--text2)">
+          <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="chapSon" onchange="chapOpt('son',this.checked)"/> Son</label>
+          <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="chapVib" onchange="chapOpt('vib',this.checked)"/> Vibrer</label>
+        </div>
+      </div>
       <div class="chapelet-wrap">
         <div class="chapelet-counter" id="chapCount">0</div>
         <div class="chapelet-label" id="chapLabel">/ 33</div>
         <button class="chapelet-btn" id="chapBtn" onpointerdown="chapTap()">•</button>
         <div class="chap-prog" id="chapProg"></div>
+        <p id="chapMsg" style="min-height:18px;font-size:12.5px;color:var(--gold2);margin-top:10px;text-align:center"></p>
       </div>
       <div class="chapelet-controls">
         <button class="btn btn-ghost" onclick="chapReset()">Réinitialiser</button>
@@ -652,8 +682,8 @@ const CONNECTORS={
 };
 
 /* ════════════════════════════════════════════════════════════════
-   SOURCE — Apprentissage de la Géomancie (Kara Services)
-   Contenu condensé du document fourni par l'utilisateur
+   SOURCE — Apprentissage de la Géomancie
+   Contenu condensé
 ════════════════════════════════════════════════════════════════ */
 const SOURCE_MAISONS=[
   {id:1,text:"Maison de la personne qui fait la demande, du consultant, du questionnant. Elle reflète l'âme, l'esprit, les pensées, les désirs, le tempérament et l'état psychologique au moment de la consultation, ainsi que le commencement des choses et leur stade d'évolution. Élément Feu, dynamisme mobile : sens de rapidité, de variation, d'instabilité."},
@@ -847,7 +877,7 @@ function toggleFeedback(){
 /* ════════════════════════════════════════════════════════════════
    NAVIGATION
 ════════════════════════════════════════════════════════════════ */
-const PAGE_TITLES={home:"Ramlou",trace:"Tracer un thème",manual:"Saisie manuelle",result:"Thème dressé","full-reading":"Lecture complète",cahier:"Cahier du Géomancien",chapelet:"Chapelet",glossaire:"Bibliothèque"};
+const PAGE_TITLES={home:"Ramlou",recettes:"Recettes et secrets",match:"Match de football",apprendre:"Apprendre la géomancie",trace:"Tracer un thème",manual:"Saisie manuelle",result:"Thème dressé","full-reading":"Lecture complète",cahier:"Cahier du Géomancien",chapelet:"Chapelet",glossaire:"Bibliothèque"};
 const TAB_PAGES={home:"home",trace:"trace",cahier:"cahier",chapelet:"chapelet",glossaire:"glossaire"};
 
 function showPage(id){
@@ -1075,6 +1105,11 @@ function finalizeTheme(mothers,title){
 }
 
 const PYRAMID_ROWS=[[8,7,6,5,4,3,2,1],[12,11,10,9],[14,13],[15],[16]];
+/* Disposition du thème : [ligne, colonne de départ] sur une grille de 16 colonnes.
+   Mères/filles en haut (M8 → M1), nièces centrées sous chaque paire, témoins sous chaque moitié,
+   juge au centre, réconciliateur (M16) en bas à droite, sous M1. */
+const PYR_POS={8:[1,1],7:[1,3],6:[1,5],5:[1,7],4:[1,9],3:[1,11],2:[1,13],1:[1,15],
+  12:[2,2],11:[2,6],10:[2,10],9:[2,14],14:[3,4],13:[3,12],15:[4,8],16:[5,15]};
 
 function renderResult(){
   const{chart,mothers,title,timestamp,notes,selectedHouse}=state;
@@ -1112,21 +1147,17 @@ function renderResult(){
 
   // Pyramid
   const pDiv=document.getElementById("pyramidDiv");
-  pDiv.className="pyr-grid";
-  const PYR_LAYOUT=[[8,1,1],[7,2,1],[6,3,1],[5,4,1],[4,5,1],[3,6,1],[2,7,1],[1,8,1],
-    [12,1,2],[11,3,2],[10,5,2],[9,7,2],[14,1,4],[13,5,4],[15,1,8],[16,8,1]];
-  const pyrRow=h=>h<=8?1:h<=12?2:h<=14?3:h===15?4:5;
-  pDiv.innerHTML=PYR_LAYOUT.map(([hid,col,span])=>{
-      const ent=chart.find(c=>c.houseId===hid);
-      const isSel=selectedHouse===hid;
-      const isRep=repeated.has(ent.code);
-      return`<div class="pyr-slot s${span}" style="grid-row:${pyrRow(hid)};grid-column:${col} / span ${span}"><div class="pyr-cell ${isSel?"selected":""} ${isRep?"repeated":""}" onclick="selectHouse(${hid})">
-        <span class="pnum">M${hid}</span>
+  const nb=document.getElementById("numBtn");if(nb){nb.textContent=SET.numerotation?"Numérotation : activée (M1 dirige)":"Numérotation : désactivée";nb.style.color=SET.numerotation?"var(--gold2)":"";}
+  pDiv.innerHTML=`<div class="pyr-grid">${Object.entries(PYR_POS).map(([k,[row,col]])=>{
+      const hid=+k,ent=chart.find(c=>c.houseId===hid);
+      const isSel=selectedHouse===hid,isRep=repeated.has(ent.code);
+      return`<div class="pyr-cell ${isSel?"selected":""} ${isRep?"repeated":""}" style="grid-row:${row};grid-column-start:${col}" onclick="selectHouse(${hid})">
+        <span class="plabel">M${hid}${SET.numerotation?`<span class="pnn">n° ${numOfHouse(hid)}</span>`:""}</span>
         ${dotsHTML(ent.code,"sm")}
-        <span class="pname">${ent.figure?.name||""}</span>
+        <span class="pname">${escHTML(ent.figure?.name||"")}</span>
         ${isRep?`<span class="rbadge">×${counts[ent.code]}</span>`:""}
-      </div></div>`;
-  }).join("");
+      </div>`;
+    }).join("")}</div>`;
 
   // Detail panel
   const dp=document.getElementById("detailPanel");
@@ -1527,14 +1558,14 @@ function showVerif(){
     `<div style="font-size:12.5px;color:var(--text)">Droite : <b>${v.droite}</b> · Gauche : <b>${v.gauche}</b> · Différence : <b style="color:var(--gold2)">${v.diff}</b></div>
      <div style="font-size:12.5px;color:var(--text);margin-top:4px">Feu : <b>${v.elem[0]}</b> · Air : <b>${v.elem[1]}</b> · Eau : <b>${v.elem[2]}</b> · Terre : <b>${v.elem[3]}</b></div>
      <div style="font-size:11px;color:var(--text2);margin-top:4px">Points comptés sur les 16 maisons (1 point = 1, 2 points = 2), ligne par ligne pour les éléments.</div>`);
-  h+=`<p style="font-size:11px;color:var(--text3);margin-top:6px">Règles reprises de l'application Géomancie Africaine Pro. Orientation traditionnelle, à confirmer par un géomancien expérimenté.</p>`;
+  h+=`<p style="font-size:11px;color:var(--text3);margin-top:6px">Orientation traditionnelle, à confirmer par un géomancien expérimenté.</p>`;
   document.getElementById("verifContent").innerHTML=h;
   document.getElementById("verifModal").style.display="flex";
 }
 
 /* ════════════════════════════════════════════════════════════════
    SADAKA DU RÉSULTAT : (M2 + M4) + (M7 + M16)
-   Méthode « Ramli Cire Sadaka » (tradition hausa), traduite en français
+   Méthode traditionnelle
 ════════════════════════════════════════════════════════════════ */
 const SADAKA_RES={
   "1121":"Égorger un coq rouge, ou donner de la viande rouge, ou 7 noix de cola rouges, ou 7 boîtes d'allumettes, ou des vêtements rouges.",
@@ -1624,7 +1655,7 @@ function showSadaka(){
     `<div style="margin:12px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold3)">Les trois sacrifices</div>${keyHtml}`+
     `<div style="margin:14px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold3)">Maisons à adoucir</div>${hardHtml}`+
     `<div style="margin:14px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold3)">Les 16 maisons</div>${rows}`+
-    `<p style="font-size:11px;color:var(--text3);margin-top:10px">Sacrifices tirés du PDF Kara Services. Orientations traditionnelles : consultez un géomancien expérimenté pour une sadaka précise.</p>`;
+    `<p style="font-size:11px;color:var(--text3);margin-top:10px">Orientations traditionnelles : consultez un géomancien expérimenté pour une sadaka précise.</p>`;
   document.getElementById("sadakaModal").style.display="flex";
 }
 
@@ -2045,11 +2076,11 @@ function renderGlossaire(){
       </div>`;
     }).join("");
   }else{
-    // Source PDF — contenu condensé de "Apprentissage de la Géomancie" (Kara Services)
+    // Contenu condensé : apprentissage de la géomancie
     gc.innerHTML=`
       <div class="card card-gold" style="margin-bottom:14px">
         <span class="eyebrow">Apprentissage de la Géomancie</span>
-        <p style="font-size:12.5px;color:var(--text2);line-height:1.6;margin-top:6px">Document de référence ajouté à la bibliothèque (Kara Services). Contenu utilisé pour enrichir les interprétations : descriptions des 16 maisons et des 16 figures dans leur position naturelle (système au repos), avec élément, dynamisme, direction et sacrifice associés.</p>
+        <p style="font-size:12.5px;color:var(--text2);line-height:1.6;margin-top:6px">Document de référence de la bibliothèque. Contenu utilisé pour enrichir les interprétations : descriptions des 16 maisons et des 16 figures dans leur position naturelle (système au repos), avec élément, dynamisme, direction et sacrifice associés.</p>
       </div>
       <div style="margin-bottom:6px"><span class="eyebrow">Les 16 maisons — système au repos</span></div>
       ${SOURCE_MAISONS.map(m=>{
@@ -2073,7 +2104,7 @@ function renderGlossaire(){
           <div class="gloss-essence">${sf.text}</div>
         </div>`;
       }).join("")}
-      <p style="font-size:10.5px;color:var(--text3);text-align:center;margin-top:6px">Source : Apprentissage de la Géomancie — Kara Services, 2020.</p>`;
+      `;
   }
 }
 
@@ -2428,7 +2459,7 @@ async function exportWhatsApp(){
   openExt("https://wa.me/?text="+encodeURIComponent(text));
 }
 
-/* ═══ ANALYSE DU THÈME — données du Raml Glossaire, rendues dans l'app ═══ */
+/* ═══ ANALYSE DU THÈME — données d'analyse ═══ */
 const GLOS={"P":{"1111":{"name":"Ibrahim / Via (طريق)","genre":"♂ Masculin","planete":"☽ Lune","element":"💧 Eau (Froid & Humide)","caractere":"Mobile, instable, patient, solitaire, voyageur, changeant","taille":"Grande taille","teint":"Teint blanc (pâle)","visage":"Petite tête, grand nez, dents du bonheur (espacées), cicatrice et grain de beauté sur le visage, cheveux clairsemés","corps":"Mince et élancé, marque sur le flanc droit","full":"Homme de grande taille, au teint blanc pâle et aux cheveux clairsemés. Il a une petite tête, un grand nez proéminent, une cicatrice ou trace et un grain de beauté sur le visage. Ses dents sont espacées (dites « dents du bonheur »), son corps est mince et élancé, et il porte une marque sur le flanc droit. Son tempérament est celui du voyageur éternel — mobile, changeant, patient dans l'adversité mais instable dans ses engagements. Sous l'influence de la Lune, il oscille entre la lumière et l'ombre, cherchant sa voie comme Ibrahim (AS) chercha la vérité."},"1112":{"name":"Aliou / Conjunctio (اجتماع)","genre":"♂ Masculin","planete":"☿ Mercure","element":"🌬️ Air (Chaud & Humide)","caractere":"Intellectuel, habile, curieux, communicatif, indécis, adaptable","taille":"Taille moyenne","teint":"Teint jaunâtre (olivâtre)","visage":"Visage allongé, nez long, sourcils joints, grandes dents, barbe légère, cheveux noirs fins et clairsemés","corps":"Svelte et mince, longs doigts, marques sur le front, la joue et la poitrine","full":"Homme de taille moyenne, au teint jaunâtre olivâtre et au visage allongé. Il a des cheveux noirs fins et clairsemés, un nez long, des sourcils joints, de grandes dents et une barbe légère. Il présente une marque sur le front, un grain de beauté sur la joue, une marque sur la poitrine et l'épaule, de longs doigts et un corps svelte. Son tempérament est celui du communicateur né — intellectuel, habile, curieux de tout, mais parfois indécis face aux choix de la vie. Sous l'influence de Mercure, il excelle dans l'écriture, le commerce et les sciences, servant de pont entre les mondes."},"1121":{"name":"Yousouf / Puer (جودلة)","genre":"♂ Masculin","planete":"♂ Mars","element":"🔥 Feu (Chaud & Sec)","caractere":"Colérique, impulsif, courageux, passionné, combatif","taille":"Taille moyenne","teint":"Teint jaunâtre tirant sur le brun (basané)","visage":"Visage rond, beaux yeux lumineux, belle bouche, barbe fine et légère, beaux cheveux","corps":"Pieds courts, cou court, tempérament passionné mais court en amour","full":"Homme de taille moyenne, au teint jaunâtre tirant sur le brun sombre (basané). Il possède de beaux cheveux épais, un visage rond aux traits harmonieux, des yeux et une bouche particulièrement beaux, une barbe fine et légère. Son cou et ses pieds sont courts. Son tempérament est colérique et passionné — il s'enflamme vite mais se calme aussi rapidement. En amour, il est ardent mais de courte durée. C'est un homme d'action et de combat, lié à l'énergie de Mars."},"1122":{"name":"Allahou Talla / Fortuna Minor (نصرة خارجة)","genre":"♂ Masculin","planete":"☉ Soleil","element":"🔥 Feu (Chaud & Sec)","caractere":"Orgueilleux, courageux, extraverti, généreux, brillant mais éphémère","taille":"Taille moyenne","teint":"Teint blanc et lumineux","visage":"Visage rond, longs cheveux, grands yeux bleus, nez aquilin (haut), deux marques distinctives sur le visage","corps":"Robuste et bien développé, constitution solide","full":"Homme de taille moyenne, au teint blanc lumineux et au visage rond. Il a de longs cheveux, de grands yeux bleus éclatants, un nez aquilin élégant, et porte deux marques distinctives sur le visage. Son corps est robuste et bien développé. Son tempérament est orgueilleux mais courageux — c'est un homme brillant, extraverti et généreux, qui attire l'attention comme le soleil. Sous l'influence du Soleil, il connaît des succès rapides et éclatants, mais qui peuvent s'avérer éphémères s'ils ne sont pas consolidés par la sagesse."},"1211":{"name":"Yoûnouss / Puella (نقي الخد)","genre":"♀ Féminin","planete":"♀ Vénus","element":"🌬️ Air (Froid & Humide)","caractere":"Charmeuse, sociable, artiste, insouciante, aimant le plaisir et la beauté","taille":"Grande taille","teint":"Teint blanc et clair","visage":"Grande tête, sourcils joints, yeux bleus lumineux, visage rond, marque sur la joue","corps":"Cou élancé et évasé, marque sur la poitrine","full":"Femme de grande taille, au teint blanc et clair et au cou évasé et élancé. Elle a une grande tête, des sourcils joints, des yeux bleus lumineux et un visage rond. Elle porte une marque sur la joue, une autre sur la poitrine, et a un penchant prononcé pour la boisson et les plaisirs. Son tempérament est celui de la beauté incarnée — charmeuse, sociable, artiste, insouciante et éprise des plaisirs de la vie. Sous l'influence de Vénus, elle incarne la jeunesse, la joie de vivre et la grâce féminine dans toute sa splendeur."},"1212":{"name":"Issa / Amissio (قبض خارج)","genre":"♂ Masculin","planete":"♀ Vénus","element":"🔥 Feu (Chaud & Sec)","caractere":"Dépensier, sociable, généreux, rusé verbalement, instable, charmeur","taille":"Grande taille","teint":"Teint jaunâtre (ambré)","visage":"Visage allongé, tête volumineuse, yeux injectés de rougeurs, cicatrice et grain de beauté, veines faciales apparentes","corps":"Épaules larges, dos légèrement voûté","full":"Homme de grande taille, au teint jaunâtre ambré et au visage allongé. Il a une tête volumineuse, les yeux injectés de rougeurs, une cicatrice et un grain de beauté sur le visage avec des veines faciales apparentes. Ses épaules sont larges et son dos légèrement voûté. Son tempérament est celui du dépensier charmeur — sociable, généreux à l'excès, doté d'une ruse verbale redoutable. Sous l'influence de Vénus, il incarne la perte volontaire : l'argent, l'amour et les opportunités lui glissent entre les doigts, mais il sait aussi libérer ce qui doit être libéré."},"1221":{"name":"Souleymane / Carcer (عقلة)","genre":"♀ Féminin","planete":"♄ Saturne","element":"🌍 Terre (Froid & Sec)","caractere":"Secrète, économe, rigide, casanière, possessive, concentrée","taille":"Taille moyenne","teint":"Teint brun et sombre","visage":"Visage allongé, cheveux lisses, sourcils joints, petits yeux avec strabisme, cicatrice faciale, dents espacées, lèvres épaisses, menton petit","corps":"Enveloppé et compact, marque sur le flanc gauche et sur le ventre","full":"Femme de taille moyenne, au teint brun sombre et au visage allongé. Elle a des cheveux abondants mais raides (lisses), des sourcils joints (monosourcil) et de petits yeux présentant un défaut ou strabisme. Son visage porte une marque ressemblant à une cicatrice de coup, ses dents sont espacées, ses lèvres épaisses et son menton est petit. Son corps est enveloppé et compact, avec des marques distinctives sur le flanc gauche et le ventre. Son tempérament est celui de la rétention — secrète, économe jusqu'à l'avarice, casanière et possessive. Sous l'influence de Saturne, elle incarne la prison dorée du roi Salomon (Mansa Solomani) : ce qui est enfermé est protégé, mais aussi captif."},"1222":{"name":"Adama / Laetitia (احيان)","genre":"♂ Masculin","planete":"♃ Jupiter","element":"🌬️ Air (Chaud & Humide)","caractere":"Joyeux, généreux, bienveillant, sage, honnête, optimiste","taille":"Grande taille","teint":"Teint blanc tirant sur le jaune (clair lumineux)","visage":"Visage rond, de très beaux yeux, barbe abondante et fournie, marque distinctive sur le visage","corps":"Robuste et bien en chair, poitrine large avec un signe, épaules larges, marque sur la cuisse","full":"Homme de grande taille, au teint blanc lumineux tirant sur le jaune. Il a le visage rond, de très beaux yeux expressifs, et une marque distinctive sur le visage. Son corps est robuste et bien en chair, avec une large poitrine portant un signe, une barbe abondante et fournie, des épaules larges, et une marque sur la cuisse. Son tempérament est jovial et bienveillant — c'est un homme de sagesse, de générosité et de piété sincère. Sous l'influence de Jupiter, il attire la chance et la prospérité de manière naturelle."},"2111":{"name":"Mahdiou / Caput Draconis (عتبة داخلة)","genre":"♀ Féminin","planete":"☿ Mercure (Tête du Dragon)","element":"🌍 Terre (Froid & Sec)","caractere":"Intelligente, introvertie, noble, digne, clairvoyante, réservée","taille":"Grande taille","teint":"Teint agréable, beau teint naturel","visage":"Visage allongé, tête volumineuse, cheveux abondants, yeux et sourcils délicats, petit nez, grande bouche, long cou","corps":"Bien en chair, épaules larges, mollets épais ; marques sur le ventre, le sein droit, la main et le pied gauche","full":"Femme de grande taille, au teint agréable et au corps bien en chair. Elle possède un visage allongé, une tête volumineuse, des cheveux abondants et soyeux, des yeux et sourcils d'une finesse délicate, ainsi qu'une marque sur le visage. Son nez est petit, sa bouche grande, son cou long et ses épaules larges. Elle porte des marques distinctives sur le ventre, près du sein droit, sur la main, et sur le pied gauche — ses mollets sont épais. Son tempérament est noble, réservé et introverti. Dotée d'une intelligence profonde et d'une clairvoyance naturelle, elle incarne le seuil d'entrée vers l'élévation spirituelle."},"2112":{"name":"Al Hassan / Cauda Draconis (عتبة خارجة)","genre":"♀ Féminin","planete":"♄ Saturne (Queue du Dragon)","element":"💧 Eau (Froid & Humide)","caractere":"Méfiante, rusée, instable, rebelle, trompeuse, insaisissable","taille":"Taille moyenne","teint":"Teint sombre et brunâtre","visage":"Petite tête, taches de rousseur ou marques de cautérisation, long nez, lèvres épaisses, long cou","corps":"Normale, marque distinctive sur le ventre","full":"Femme de taille moyenne, au teint sombre et brunâtre, avec une petite tête. Son visage porte des taches de rousseur ou des marques de cautérisation, elle a un long nez, des lèvres épaisses, un cou allongé, et une marque distinctive sur le ventre. Son tempérament est celui de la sortie trompeuse — méfiante, rusée, instable et rebelle. Sous l'influence de Saturne (Queue du Dragon), elle incarne le seuil de sortie : la fin malheureuse, la déception, le vol nocturne et les complots secrets. C'est la figure qui annonce la trahison imminente."},"2121":{"name":"Ousmane / Acquisitio (قبض داخل)","genre":"♀ Féminin","planete":"♃ Jupiter","element":"🌬️ Air (Chaud & Humide)","caractere":"Ambitieuse, intelligente, avisée, stratégique, accumulatrice, sage","taille":"Taille moyenne","teint":"Teint blanc et lumineux","visage":"Petite tête, cheveux noirs frisés/bouclés, sourcils joints, yeux noirs, visage rond, deux marques faciales","corps":"Mains fines et élégantes, marque sur l'avant-bras, deux marques sur la poitrine","full":"Femme de taille moyenne, au teint blanc et lumineux, portant deux marques distinctives sur le visage. Elle a une petite tête, des cheveux noirs frisés et bouclés, des sourcils joints et des yeux noirs sur un visage rond. Elle possède des mains fines et élégantes, une marque sur l'avant-bras, et deux marques distinctes sur la poitrine. Son tempérament est celui de l'accumulatrice sage — ambitieuse, intelligente, extrêmement avisée et stratégique. Sous l'influence de Jupiter, elle incarne le gain matériel et spirituel, l'accroissement des richesses et la sagesse partagée. C'est la figure du profit durable et des héritages légitimes."},"2122":{"name":"Oumar / Rubeus (حمرة)","genre":"♂ Masculin","planete":"♂ Mars","element":"💧 Eau (Chaud & Humide)","caractere":"Colérique, violent, orgueilleux, impétueux, sanguin, passionné","taille":"Grande taille","teint":"Teint rougeaud et congestionné (sanguin)","visage":"Cicatrice ou blessure sur le visage ou les sourcils, taches brunes (chloasma) sur le visage","corps":"Robuste et bien en chair, constitution massive","full":"Homme de grande taille, au teint rougeaud et congestionné, trahissant un tempérament sanguin. Il porte une cicatrice ou une blessure visible sur le visage ou au niveau des sourcils, et présente des taches brunes (chloasma ou taches de rousseur) sur le visage. Son corps est robuste et bien en chair, d'une constitution massive. Son tempérament est violent, colérique et orgueilleux — c'est la figure du sang versé et de la passion destructrice. Sous l'influence de Mars, il incarne la force brute qui peut aussi bien protéger que détruire."},"2211":{"name":"Noûhou / Fortuna Major (نصرة داخلة)","genre":"♀ Féminin","planete":"♃ Jupiter (ou ☉ Soleil)","element":"🌍 Terre (Froid & Sec)","caractere":"Noble, protectrice, juste, pieuse, patiente, triomphante","taille":"Petite taille","teint":"Teint brun mâtiné de jaune (hâlé)","visage":"Yeux noirs profonds, menton large, marque sur le visage","corps":"Svelte et droit, marque sur l'avant-bras droit","full":"Femme de petite taille, au teint brun hâlé tirant sur le jaune. Elle a les yeux noirs profonds, un menton large et marqué, une marque sur le visage, une autre sur son avant-bras droit, et un corps svelte et droit. Son tempérament est celui de la noblesse incarnée — protectrice, juste, pieuse et d'une patience à toute épreuve. Sous l'influence de Jupiter, elle incarne le triomphe conquis par l'effort et la persévérance, à l'image de l'arche de Noé (Noûhou) qui sauva les justes. C'est la figure la plus favorable et protectrice de la géomancie."},"2212":{"name":"Idriss / Albus (بياض)","genre":"♀ Féminin","planete":"☽ Lune","element":"💧 Eau (Froid & Humide)","caractere":"Calme, pacifique, pure d'intention, flegmatique, spirituelle, bienveillante","taille":"Grande taille","teint":"Blancheur éclatante et lumineuse","visage":"Visage rond, tête forte, longs cheveux, yeux noirs à larges pupilles, sourcils joints (monosourcil)","corps":"Bien en chair, poitrine large, marque sur le visage","full":"Femme de grande taille, au teint d'une blancheur éclatante et lumineuse. Elle a un visage rond, une tête forte, de longs cheveux soyeux, des yeux noirs profonds avec de larges pupilles et des sourcils joints formant un monosourcil. Sa poitrine est large, elle porte une marque sur le visage et son corps est bien en chair. Son tempérament est calme, pacifique et profondément spirituel — elle possède une pureté d'intention exceptionnelle. Sous l'influence de la Lune, elle est prédisposée aux sciences ésotériques et à la clairvoyance."},"2221":{"name":"Ayyoubou / Tristitia (انكيس)","genre":"♀ Féminin","planete":"♄ Saturne","element":"🌍 Terre (Froid & Sec)","caractere":"Taciturne, rigide, laborieuse, mélancolique, patiente, sévère","taille":"Grande taille","teint":"Teint sombre et brun foncé","visage":"Visage marqué de cicatrices, grands yeux noirs profonds, nez proéminent, cheveux crépus et bouclés","corps":"Poitrine large, longs bras et avant-bras","full":"Femme de grande taille, au teint sombre et brun foncé. Son visage présente des marques ou cicatrices, elle a de grands yeux noirs profonds, des cheveux crépus et bouclés, un nez proéminent, une poitrine large et de longs bras. Son tempérament est taciturne, rigide et mélancolique — elle porte en elle la patience des grandes épreuves, à l'image du prophète Ayyoub (Job, AS). Sous l'influence de Saturne, elle incarne la tristesse qui purifie l'âme et les secrets enfouis dans les profondeurs de la terre."},"2222":{"name":"Moussa / Populus (جماعة)","genre":"♂ Masculin","planete":"☽ Lune","element":"💧 Eau (Froid & Humide)","caractere":"Sensible, influençable, sociable, adaptable, aimant la collectivité, indécis","taille":"Grande taille","teint":"Teint noir charbon très prononcé (ébène)","visage":"Visage allongé avec deux marques, beaux yeux expressifs, marque entre les sourcils, nez long","corps":"Corpulent et imposant","full":"Homme de grande taille, au teint d'un noir charbon très prononcé (ébène). Il a un visage allongé marqué de deux signes, de beaux yeux expressifs, un signe distinctif entre les sourcils, un long nez et un corps corpulent et imposant. Son tempérament est celui du rassembleur — sensible, influençable, sociable et profondément attaché à la collectivité. Sous l'influence de la Lune, il incarne la foule et le peuple assemblé, changeant comme la marée mais puissant par le nombre. À l'image de Moussa (Moïse, AS), il guide ou suit les masses."}},"H":[{"num":1,"name":"La Vie / Le Physique","icon":"🏠","actor":"Le Quérant","desc":"Ce portrait décrit <strong>l'apparence physique</strong> de la personne, sa constitution, son tempérament et son état d'esprit actuel."},{"num":2,"name":"L'Argent / Les Finances","icon":"💰","actor":"Les biens & ressources","desc":"Ce portrait décrit la situation <strong>financière</strong>, les gains matériels, les pertes ou les dépenses à venir."},{"num":3,"name":"L'Entourage / Les Écrits","icon":"👥","actor":"Les frères & sœurs / voisins","desc":"Ce portrait décrit les relations avec <strong>l'entourage proche</strong>, les frères, sœurs, voisins, ou les nouvelles écrites."},{"num":4,"name":"Le Foyer / Le Patrimoine","icon":"🏡","actor":"Le père / le logement","desc":"Ce portrait décrit le <strong>foyer familial</strong>, la relation avec le père, le logement, les biens fonciers et la fin des choses."},{"num":5,"name":"Les Enfants / Les Joies","icon":"👶","actor":"La descendance / les amours","desc":"Ce portrait décrit <strong>les enfants</strong>, la grossesse, les joies, les plaisirs et les relations sentimentales."},{"num":6,"name":"La Maladie / Les Soucis","icon":"🤒","actor":"La santé / les serviteurs","desc":"Ce portrait décrit les <strong>maladies</strong>, les épreuves de santé, les soucis quotidiens ou les employés/serviteurs."},{"num":7,"name":"Le Mariage / Le Conjoint","icon":"💍","actor":"Le conjoint / l'adversaire","desc":"Ce portrait décrit le <strong>conjoint</strong>, le mariage, les associations de confiance ou les adversaires déclarés."},{"num":8,"name":"La Mort / Les Héritages","icon":"⚰️","actor":"Le défunt / la succession","desc":"Ce portrait décrit <strong>la mort</strong>, les peurs profondes, les secrets de l'invisible ou le sort des héritages."},{"num":9,"name":"Les Voyages / La Foi","icon":"✈️","actor":"Le voyageur / la spiritualité","desc":"Ce portrait décrit les <strong>voyages lointains</strong>, les rêves, les études supérieures ou les croyances spirituelles."},{"num":10,"name":"La Gloire / Le Travail","icon":"👑","actor":"Le patron / le statut social","desc":"Ce portrait décrit la <strong>carrière professionnelle</strong>, les honneurs, le patron, la mère ou le pouvoir public."},{"num":11,"name":"Les Espoirs / Les Amis","icon":"🌟","actor":"Les protecteurs / les alliés","desc":"Ce portrait décrit <strong>les amis fidèles</strong>, les protecteurs, les espoirs et les aides inattendues reçues."},{"num":12,"name":"Le Blocage / Les Épreuves","icon":"🔒","actor":"L'ennemi caché / l'obstacle","desc":"Ce portrait décrit les <strong>ennemis cachés</strong>, les blocages imprévus, les épreuves ou le risque de réclusion."}],"D":{"1111":{"1":"<strong>Physique & Tempérament :</strong> Homme de grande taille, teint blanc, petite tête, grand nez, dents du bonheur (espacées), corps mince/élancé. Mobile, instable, changeant et épris de liberté.","2":"<strong>Finances :</strong> Revenus instables et fluctuants. Argent gagné sur la route et dépensé au gré des déplacements.","3":"<strong>Entourage :</strong> Fratrie ou voisinage distants. Courts déplacements constants. Lettres concernant des voyages.","4":"<strong>Foyer :</strong> Foyer changeant, déménagements fréquents. Fin de vie marquée par la mobilité ou l'isolement.","5":"<strong>Enfants & Joies :</strong> Peu d'enfants, ou enfants très tôt indépendants et voyageurs. Joies mobiles et éphémères.","6":"<strong>Maladie :</strong> Troubles de la circulation ou fatigue liée à la marche. Serviteurs changeants et peu stables.","7":"<strong>Mariage & Conjoint :</strong> Union avec un conjoint indépendant ou souvent en déplacement. Risques d'éloignement temporaire.","8":"<strong>Mort & Héritages :</strong> Risque de décès hors du foyer ou en déplacement. Héritages variables et incertains.","9":"<strong>Voyages & Foi :</strong> Nombreux voyages lointains, pèlerinages ou errances sur de longs trajets. Rêves de routes.","10":"<strong>Gloire & Travail :</strong> Métiers mobiles (transport, messagerie, marine, commerce itinérant). Changements professionnels fréquents.","11":"<strong>Espoirs & Amis :</strong> Amis de passage ou rencontrés en voyage. Projets de vie en constante évolution.","12":"<strong>Blocages & Épreuves :</strong> Blocages causés par l'instabilité ou la fuite. Ennemis cachés insaisissables ou vivant au loin."},"1112":{"1":"<strong>Physique & Tempérament :</strong> Homme de taille moyenne, teint jaunâtre, visage allongé, sourcils joints, de grandes dents, corps svelte. Intellectuel, habile, curieux mais indécis.","2":"<strong>Finances :</strong> Gains financiers par l'écriture, les contrats, l'enseignement, le commerce ou les associations d'idées.","3":"<strong>Entourage :</strong> Entourage communicatif et lettré. Correspondances fréquentes et importantes. Courts déplacements réguliers.","4":"<strong>Foyer :</strong> Foyer tourné vers l'étude, l'écriture ou le commerce familial. Père instruit ou négociant.","5":"<strong>Enfants & Joies :</strong> Enfants vifs d'esprit, curieux et bavards. Joies liées aux études ou aux échanges d'idées.","6":"<strong>Maladie :</strong> Troubles du système nerveux, anxiété, fatigue pulmonaire. Serviteurs habiles et informés.","7":"<strong>Mariage & Conjoint :</strong> Alliance intellectuelle ou commerciale avec un conjoint communicatif et instruit.","8":"<strong>Mort & Héritages :</strong> Héritages réglés par des contrats d'affaires rigoureux, sans surprise. Mort sans agonie prolongée.","9":"<strong>Voyages & Foi :</strong> Voyages d'affaires ou d'études très fréquents. Rêves riches en messages intellectuels.","10":"<strong>Gloire & Travail :</strong> Succès dans le journalisme, l'édition, le secrétariat, l'enseignement ou le commerce de détail.","11":"<strong>Espoirs & Amis :</strong> Nombreux réseaux d'amis et de connaissances utiles. Projets se réalisant grâce aux alliances.","12":"<strong>Blocages & Épreuves :</strong> Blocages dus à l'hésitation ou à des malentendus. Ennemis cachés utilisant la calomnie ou la rumeur."},"1121":{"1":"<strong>Physique & Tempérament :</strong> Homme de taille moyenne, teint jaune-brun/basané, beaux cheveux, visage rond, beaux yeux, belle bouche, barbe légère, cou court et pieds courts. De tempérament colérique, impulsif et impatient.","2":"<strong>Finances :</strong> Dépenses financières impulsives ou imprévues. Gains rapides par l'action ou le travail du fer, mais forte instabilité matérielle.","3":"<strong>Entourage :</strong> Rivalités et disputes avec les frères, sœurs, voisins ou collègues proches. Lettres de colère ou de défi. Déplacements précipités.","4":"<strong>Foyer :</strong> Climat tendu au sein du foyer, disputes possibles avec le père ou conflits immobiliers. Fin d'activité ou de procès abrupte.","5":"<strong>Enfants & Joies :</strong> Naissance de garçons énergiques. Grossesses fatigantes ou compliquées. Plaisirs passionnés mais de courte durée.","6":"<strong>Maladie :</strong> Maladies aiguës, fièvres subites, blessures à la tête ou par le fer/le feu. Serviteurs rebelles ou colériques.","7":"<strong>Mariage & Conjoint :</strong> Conjoint fier, colérique et combatif. Nombreux conflits conjugaux ou rivalités déclarées dans les litiges et procès.","8":"<strong>Mort & Héritages :</strong> Héritages conflictuels ou spoliés par la force. Craintes de morts subites, accidentelles ou violentes.","9":"<strong>Voyages & Foi :</strong> Voyages rapides et risqués, souvent en lien avec des expéditions physiques ou militaires. Foi combative et intransigeante.","10":"<strong>Gloire & Travail :</strong> Succès professionnel acquis par la lutte. Emplois en lien avec les métaux, le feu, les armes ou la chirurgie. Conflits avec la hiérarchie.","11":"<strong>Espoirs & Amis :</strong> Amis fougueux et protecteurs mais inconstants. Projets réalisés par l'effort direct, appuis instables.","12":"<strong>Blocages & Épreuves :</strong> Blocages majeurs dus à la colère ou aux conflits physiques. Ennemis cachés violents et actifs. Risque d'enfermement."},"1122":{"1":"<strong>Physique & Tempérament :</strong> Homme de taille moyenne, teint blanc, visage rond, longs cheveux, grands yeux bleus, nez aquilin. Orgueilleux, généreux, courageux et extraverti.","2":"<strong>Finances :</strong> Fortune rapide mais fluctuante. Gains issus du commerce de prestige ou de faveurs publiques, vite dépensés.","3":"<strong>Entourage :</strong> Entourage dynamique, fier et ambitieux. Lettres flatteuses ou invitations à des événements officiels.","4":"<strong>Foyer :</strong> Foyer luxueux et en vue. Père digne et fier. Propriétés prestigieuses bien situées.","5":"<strong>Enfants & Joies :</strong> Enfants fiers, énergiques et ambitieux. Joies éclatantes, mondanités et plaisirs partagés.","6":"<strong>Maladie :</strong> Troubles cardiaques ou liés à la chaleur. Serviteurs fiers mais efficaces.","7":"<strong>Mariage & Conjoint :</strong> Conjoint de bonne lignée, fier de son statut. Union basée sur le prestige social.","8":"<strong>Mort & Héritages :</strong> Mort honorable. Succession composée de biens de prestige ou de titres honorifiques.","9":"<strong>Voyages & Foi :</strong> Voyages diplomatiques ou d'affaires gratifiants. Rêves de grandeur.","10":"<strong>Gloire & Travail :</strong> Réussite dans les affaires publiques, la politique, le grand commerce ou la direction d'équipes.","11":"<strong>Espoirs & Amis :</strong> Amis influents, protecteurs puissants. Espoirs de réussite sociale vite réalisés.","12":"<strong>Blocages & Épreuves :</strong> Blocages causés par l'orgueil ou la vanité. Ennemis cachés jaloux de votre réputation."},"1211":{"1":"<strong>Physique & Tempérament :</strong> Femme de grande taille, teint blanc, longs cheveux, visage rond, yeux bleus, cou élancé, marque sur la joue. Charmeuse, sociable, aimant le plaisir et les arts.","2":"<strong>Finances :</strong> Dépenses importantes pour l'esthétique, la mode, les parures ou les arts. Gains par les métiers du spectacle ou du luxe.","3":"<strong>Entourage :</strong> Relations fraternelles ou amicales joyeuses et affectueuses. Lettres poétiques ou amoureuses.","4":"<strong>Foyer :</strong> Foyer harmonieux, joliment décoré et axé sur le bien-être. Ambiance familiale chaleureuse.","5":"<strong>Enfants & Joies :</strong> Enfants beaux, artistes et affectueux. Grossesses faciles. Joies vives et fêtes partagées.","6":"<strong>Maladie :</strong> Maladies bénignes (gorge, peau) liées aux excès de plaisirs. Serviteurs dociles et aimables.","7":"<strong>Mariage & Conjoint :</strong> Mariage d'amour avec un conjoint séduisant, affectueux et aimant les arts. Harmonie conjugale.","8":"<strong>Mort & Héritages :</strong> Fin de vie sereine et entourée de beauté. Héritage d'objets précieux ou artistiques.","9":"<strong>Voyages & Foi :</strong> Voyages d'agrément, séjours artistiques ou de détente heureuse. Rêves agréables.","10":"<strong>Gloire & Travail :</strong> Réussite dans les métiers de la création, de la mode, du luxe, de la musique ou du divertissement.","11":"<strong>Espoirs & Amis :</strong> Nombreux amis sincères, surtout des cercles féminins ou artistiques. Souhaits exaucés.","12":"<strong>Blocages & Épreuves :</strong> Blocages par excès de légèreté ou d'insouciance. Rivalités sentimentales secrètes."},"1212":{"1":"<strong>Physique & Tempérament :</strong> Homme de grande taille, teint jaunâtre, visage allongé, yeux injectés de rougeurs, épaules larges, dos voûté. Dépensier, sociable, généreux mais instable.","2":"<strong>Finances :</strong> Pertes matérielles fréquentes. Dépenses impulsives ou générosité excessive menant à l'instabilité financière.","3":"<strong>Entourage :</strong> Relations fraternelles ou de voisinage tendues ou rompues par des questions d'intérêt. Pertes d'écrits.","4":"<strong>Foyer :</strong> Perte de biens immobiliers ou du foyer familial. Tensions avec le père au sujet de dépenses.","5":"<strong>Enfants & Joies :</strong> Difficultés avec les enfants. Plaisirs entraînant des pertes financières. Plaisirs coûteux.","6":"<strong>Maladie :</strong> Maladies liées aux excès ou à l'épuisement physique. Serviteurs peu fiables ou source de pertes.","7":"<strong>Mariage & Conjoint :</strong> Risques de divorce ou de rupture d'association commerciale en raison de pertes financières.","8":"<strong>Mort & Héritages :</strong> Dettes en fin de vie. Héritages dilapidés ou spoliés. Craintes financières majeures.","9":"<strong>Voyages & Foi :</strong> Voyages coûteux et improductifs. Pertes de bagages ou d'opportunités en déplacement.","10":"<strong>Gloire & Travail :</strong> Perte d'emploi ou de statut social due à des erreurs de gestion financière ou à des négligences.","11":"<strong>Espoirs & Amis :</strong> Amis profiteurs ou inconstants. Projets d'affaires contrariés par manque de fonds.","12":"<strong>Blocages & Épreuves :</strong> Blocages matériels répétés. Ennemis cachés cherchant à nuire à vos intérêts financiers."},"1221":{"1":"<strong>Physique & Tempérament :</strong> Femme de taille moyenne, teint brun/sombre, visage allongé, sourcils joints, petits yeux avec strabisme, lèvres épaisses, marque sur le ventre. Secrète, économe, rigide et casanière.","2":"<strong>Finances :</strong> Ressources bloquées ou accumulées de force. Économie outrancière, voire avarice. Rétention financière.","3":"<strong>Entourage :</strong> Méfiance et secrets au sein de la fratrie ou du voisinage. Correspondances secrètes ou chiffrées.","4":"<strong>Foyer :</strong> Foyer rigide, fermé ou secret. Père austère et renfermé. Propriétés foncières sous verrou.","5":"<strong>Enfants & Joies :</strong> Peu ou pas d'enfants, ou éducation extrêmement sévère. Plaisirs limités ou secrets. Joies limitées.","6":"<strong>Maladie :</strong> Maladies chroniques, constipations, blocages physiques. Serviteurs sous haute surveillance.","7":"<strong>Mariage & Conjoint :</strong> Union jalouse et exclusive avec un conjoint possessif. Risques d'isolement au sein du couple.","8":"<strong>Mort & Héritages :</strong> Longévité marquée par la réclusion. Héritages bloqués par de longues procédures.","9":"<strong>Voyages & Foi :</strong> Voyages empêchés, retardés ou confinés à des déplacements obligatoires. Rêves d'enfermement.","10":"<strong>Gloire & Travail :</strong> Carrière dans le domaine pénitentiaire, la sécurité, l'archivage secret ou la gestion des coffres.","11":"<strong>Espoirs & Amis :</strong> Amis très rares, relations basées sur l'intérêt. Espoirs bloqués ou difficiles d'accès.","12":"<strong>Blocages & Épreuves :</strong> Risques majeurs de confinement, de procès ou d'isolement forcé. Ennemis cachés bloquant vos projets."},"1222":{"1":"<strong>Physique & Tempérament :</strong> Homme de grande taille, teint blanc mâtiné de jaune, visage rond, grands yeux, barbe fournie, épaules larges, corps robuste. Sûr de lui, joyeux, d'une grande bienveillance et honnêteté.","2":"<strong>Finances :</strong> Grande prospérité matérielle, gains honnêtes et légitimes. Abondance acquise avec sagesse et préservée durablement.","3":"<strong>Entourage :</strong> Entourage fraternel pacifique, aimable et instruit. Échanges épistolaires remplis de sagesse et de bonnes nouvelles.","4":"<strong>Foyer :</strong> Foyer paisible, respecté et harmonieux. Père bienveillant et de bon conseil. Fin d'activité couronnée de sérénité.","5":"<strong>Enfants & Joies :</strong> Enfants sages, brillants et promis à un bel avenir. Grossesses sereines. Joies familiales et festivités heureuses.","6":"<strong>Maladie :</strong> Bonne santé globale, rétablissement rapide des affections sanguines. Serviteurs loyaux, honnêtes et dévoués.","7":"<strong>Mariage & Conjoint :</strong> Mariage heureux avec un conjoint vertueux, sage et respecté. Associations d'affaires fiables et très profitables.","8":"<strong>Mort & Héritages :</strong> Mort paisible et naturelle. Successions claires et abondantes, léguées sans aucun litige familial.","9":"<strong>Voyages & Foi :</strong> Voyages d'études, de spiritualité ou pèlerinages enrichissants. Rêves prophétiques ou très sereins.","10":"<strong>Gloire & Travail :</strong> Postes de haute autorité morale ou publique (juge, enseignant, guide). Reconnaissance publique et grand honneur.","11":"<strong>Espoirs & Amis :</strong> Amis sincères, fidèles et de haute condition morale. Espoirs de vie pleinement exaucés.","12":"<strong>Blocages & Épreuves :</strong> Blocages surmontés aisément grâce à la sagesse, la diplomatie ou le pardon. Aucun ennemi caché dangereux."},"2111":{"1":"<strong>Physique & Tempérament :</strong> Femme de grande taille, teint agréable et beau teint mâtiné de vert-olive, visage allongé, grands yeux noirs, épaules larges, cou long. Introvertie, intelligente, noble et digne.","2":"<strong>Finances :</strong> Richesse stable et protégée, acquise par l'épargne rigoureuse ou des placements fonciers durables.","3":"<strong>Entourage :</strong> Entourage calme, réservé et de confiance. Relations fraternelles solides. Écrits et documents officiels précieux.","4":"<strong>Foyer :</strong> Foyer solide, bien structuré et durable. Père digne et respecté. Sécurité immobilière absolue.","5":"<strong>Enfants & Joies :</strong> Enfants sérieux, obéissants et appliqués. Grossesses sans complication majeure. Joies mesurées mais profondes.","6":"<strong>Maladie :</strong> Maladies chroniques ou liées au système osseux. Rétablissement lent mais durable. Serviteurs obéissants.","7":"<strong>Mariage & Conjoint :</strong> Union stable et durable avec un conjoint digne et réservé. Alliances familiales ou contrats commerciaux solides.","8":"<strong>Mort & Héritages :</strong> Grande longévité. Héritages préservés et transmis de génération en génération dans le respect des règles.","9":"<strong>Voyages & Foi :</strong> Voyages d'études ou de travail méticuleusement préparés. Foi solide, attachement aux valeurs morales.","10":"<strong>Gloire & Travail :</strong> Succès professionnel dans l'administration, l'architecture ou la magistrature. Position stable et honorée.","11":"<strong>Espoirs & Amis :</strong> Amis fiables, discrets et peu nombreux. Espoirs et projets se réalisant patiemment avec le temps.","12":"<strong>Blocages & Épreuves :</strong> Obstacles intérieurs ou doutes passagers. Ennemis cachés peu actifs mais vigilants."},"2112":{"1":"<strong>Physique & Tempérament :</strong> Femme de taille moyenne, teint sombre/brunâtre, petite tête, long nez, lèvres épaisses, long cou, marque sur le ventre. Méfiante, rusée, instable et rebelle.","2":"<strong>Finances :</strong> Fortes pertes financières par fraude, vol, tromperie ou mauvais investissements. Instabilité matérielle constante.","3":"<strong>Entourage :</strong> Méfiance obligatoire envers les proches. Risques de trahison fraternelle. Lettres anonymes ou trompeuses.","4":"<strong>Foyer :</strong> Foyer en proie aux conflits destructeurs ou à la ruine. Tensions extrêmes avec le père. Instabilité du logement.","5":"<strong>Enfants & Joies :</strong> Enfants rebelles, difficiles ou source de soucis. Grossesses compliquées ou interrompues. Joies compromises.","6":"<strong>Maladie :</strong> Maladies graves, empoisonnements, blessures aux jambes. Serviteurs malhonnêtes ou intrigants.","7":"<strong>Mariage & Conjoint :</strong> Union conflictuelle marquée par la tromperie ou l'infidélité. Risques élevés de séparation douloureuse.","8":"<strong>Mort & Héritages :</strong> Pertes d'héritages par spoliation ou dettes cachées. Craintes d'une fin de vie abrupte.","9":"<strong>Voyages & Foi :</strong> Voyages dangereux, accidents ou vols en déplacement. Rêves d'angoisse.","10":"<strong>Gloire & Travail :</strong> Déchéance professionnelle ou perte de poste suite à des fautes graves ou des cabales secrètes.","11":"<strong>Espoirs & Amis :</strong> Faux amis, trahisons d'alliances ou promesses non tenues. Projets contrariés.","12":"<strong>Blocages & Épreuves :</strong> Blocages majeurs. Ennemis cachés puissants et hostiles agissant par la calomnie."},"2121":{"1":"<strong>Physique & Tempérament :</strong> Femme de taille moyenne, teint blanc, petite tête, cheveux noirs frisés, yeux noirs, visage rond, mains fines, deux marques sur la poitrine. Ambitieuse, intelligente et très avisée.","2":"<strong>Finances :</strong> Grande fortune matérielle et financière. Investissements très rentables, accumulation de biens.","3":"<strong>Entourage :</strong> Entourage fraternel aisé ou influent. Écrits officiels et contrats commerciaux très fructueux.","4":"<strong>Foyer :</strong> Foyer riche, confortable et en expansion. Père influent et aisé. Patrimoine foncier important.","5":"<strong>Enfants & Joies :</strong> Enfants brillants, ambitieux et promis à la réussite. Grossesses sereines. Plaisirs riches.","6":"<strong>Maladie :</strong> Peu de maladies. Excellente santé globale. Serviteurs dévoués, qualifiés et rentables.","7":"<strong>Mariage & Conjoint :</strong> Mariage avantageux avec un conjoint aisé ou influent. Partenariats financiers florissants.","8":"<strong>Mort & Héritages :</strong> Héritages importants transmis et reçus sans encombre. Fin de vie à l'abri du besoin.","9":"<strong>Voyages & Foi :</strong> Voyages commerciaux ou d'affaires couronnés de succès. Rêves de réussite matérielle.","10":"<strong>Gloire & Travail :</strong> Grande réussite professionnelle (finance, grand commerce, haute fonction administrative). Honneurs mérités.","11":"<strong>Espoirs & Amis :</strong> Amis influents, protecteurs fortunés. Tous vos projets d'expansion financière se réalisent.","12":"<strong>Blocages & Épreuves :</strong> Obstacles franchis aisément grâce à vos ressources financières. Rares ennemis jaloux de votre richesse."},"2122":{"1":"<strong>Physique & Tempérament :</strong> Homme de grande taille, teint rougeaud/congestionné, cicatrice ou blessure sur le visage/sourcils. Colérique, violent, orgueilleux et impétueux.","2":"<strong>Finances :</strong> Ruine financière possible par des dépenses colossales, des amendes judiciaires ou des coups de tête matériels.","3":"<strong>Entourage :</strong> Querelles extrêmement violentes avec les proches, les frères ou les voisins. Lettres de menaces ou d'insultes.","4":"<strong>Foyer :</strong> Tensions familiales intenses, violences verbales ou risques d'accidents (incendie) au foyer. Conflits avec le père.","5":"<strong>Enfants & Joies :</strong> Enfants turbulents, indisciplinés ou casse-cou. Grossesses à hauts risques. Plaisirs agités.","6":"<strong>Maladie :</strong> Hémorragies, fièvres aiguës, blessures par des outils tranchants ou le feu. Serviteurs agressifs.","7":"<strong>Mariage & Conjoint :</strong> Conjoint colérique et dominateur. Conflits conjugaux destructeurs, procès agressifs.","8":"<strong>Mort & Héritages :</strong> Risque de mort brutale ou accidentelle. Drames familiaux pour le partage des héritages.","9":"<strong>Voyages & Foi :</strong> Voyages risqués, expéditions en zones hostiles ou militaires. Rêves de combat.","10":"<strong>Gloire & Travail :</strong> Réussite dans l'armée, les forces de l'ordre, la métallurgie, la chirurgie ou la boucherie. Conflits hiérarchiques.","11":"<strong>Espoirs & Amis :</strong> Amis prompts à la bagarre ou instables. Projets de vie contrariés par des éclats de colère.","12":"<strong>Blocages & Épreuves :</strong> Risques majeurs d'emprisonnement ou de condamnations physiques. Ennemis cachés féroces."},"2211":{"1":"<strong>Physique & Tempérament :</strong> Femme de petite taille, teint brun/sombre tirant sur le jaune, menton large, yeux noirs, corps svelte et droit. Noble, protectrice, juste et pieuse.","2":"<strong>Finances :</strong> Fortune solide, stable et acquise de manière honorable. Gains durables issus du foncier ou des métaux précieux.","3":"<strong>Entourage :</strong> Entourage harmonieux, protecteur et solidaire. Écrits officiels fiables et très profitables.","4":"<strong>Foyer :</strong> Foyer prospère, digne et très honoré. Père protecteur et aisé. Fin de vie entourée de respect.","5":"<strong>Enfants & Joies :</strong> Enfants vertueux et promis à une belle réussite. Grossesses sereines. Joies familiales et respectueuses.","6":"<strong>Maladie :</strong> Excellente constitution physique, rétablissement rapide. Serviteurs dévoués et fidèles.","7":"<strong>Mariage & Conjoint :</strong> Mariage heureux avec un conjoint loyal, issu d'une bonne famille. Alliances d'affaires durables.","8":"<strong>Mort & Héritages :</strong> Grande longévité et mort honorée. Successions claires et substantielles léguées sans aucun conflit.","9":"<strong>Voyages & Foi :</strong> Voyages lointains heureux, souvent pour des motifs spirituels ou de haute importance. Rêves inspirants.","10":"<strong>Gloire & Travail :</strong> Haute réussite professionnelle (magistrat, dirigeant, ministre). Honneur public et autorité incontestée.","11":"<strong>Espoirs & Amis :</strong> Amis fidèles, sincères et influents. Tous les grands projets de vie se réalisent.","12":"<strong>Blocages & Épreuves :</strong> Excellente protection contre les obstacles. Ennemis cachés impuissants face à votre intégrité."},"2212":{"1":"<strong>Physique & Tempérament :</strong> Femme de grande taille, teint d'une blancheur éclatante, visage rond, cheveux longs, yeux noirs à larges pupilles, sourcils joints. Calme, pacifique, réservée et flegmatique.","2":"<strong>Finances :</strong> Finances régulières et stables, provenant d'activités honnêtes, de l'agriculture ou des métiers de la terre.","3":"<strong>Entourage :</strong> Entourage paisible et bienveillant. Correspondances calmes. Courts déplacements agréables.","4":"<strong>Foyer :</strong> Foyer paisible, ordonné et accueillant. Père travailleur, calme et protecteur. Biens immobiliers stables.","5":"<strong>Enfants & Joies :</strong> Enfants calmes, respectueux et obéissants. Grossesses sans encombres. Plaisirs simples, sains et familiaux.","6":"<strong>Maladie :</strong> Maladies bénignes liées à la rétention d'eau ou au flegme. Serviteurs calmes, obéissants et fidèles.","7":"<strong>Mariage & Conjoint :</strong> Union sereine avec un conjoint doux, discret et pacifique. Climat de confiance mutuelle dans le couple.","8":"<strong>Mort & Héritages :</strong> Fin de vie paisible et entourée. Héritages agricoles ou familiaux transmis sans litige.","9":"<strong>Voyages & Foi :</strong> Voyages par eau ou vers des destinations calmes et rurales. Rêves limpides et apaisants.","10":"<strong>Gloire & Travail :</strong> Emplois liés à l'agriculture, aux soins des autres, à l'eau ou à l'artisanat d'art. Respect professionnel.","11":"<strong>Espoirs & Amis :</strong> Amis dévoués, sincères et de confiance. Espoirs de paix et de sécurité exaucés.","12":"<strong>Blocages & Épreuves :</strong> Blocages mineurs dus à la passivité ou à la lenteur. Rares ennemis cachés."},"2221":{"1":"<strong>Physique & Tempérament :</strong> Femme de grande taille, teint sombre/brun, visage allongé avec marques, grands yeux noirs, longs bras. Taciturne, rigide, laborieuse et sévère.","2":"<strong>Finances :</strong> Gains financiers lents et laborieux issus d'un travail pénible. Fortune accumulée par l'économie stricte.","3":"<strong>Entourage :</strong> Relations fraternelles froides, distantes ou isolées. Échanges écrits tristes ou formels.","4":"<strong>Foyer :</strong> Foyer austère, rigide ou isolé. Père sévère, absent ou froid. Propriétés stables mais exigeantes.","5":"<strong>Enfants & Joies :</strong> Peu d'enfants, ou éducation austère et stricte. Joies familiales rares et intériorisées.","6":"<strong>Maladie :</strong> Maladies chroniques des os, de la peau ou mélancolie (dépression). Serviteurs soumis mais distants.","7":"<strong>Mariage & Conjoint :</strong> Mariage de raison, union froide avec un conjoint sévère ou plus âgé. Peu d'affections visibles.","8":"<strong>Mort & Héritages :</strong> Solitude en fin de vie. Héritages grevés de dettes ou difficiles à liquider.","9":"<strong>Voyages & Foi :</strong> Voyages pénibles, de longue durée ou motivés par des obligations professionnelles strictes.","10":"<strong>Gloire & Travail :</strong> Carrière exigeante dans l'administration fiscale, la justice répressive, l'agriculture lourde ou les mines.","11":"<strong>Espoirs & Amis :</strong> Très peu d'amis, choisis pour leur sérieux ou leur âge. Espoirs lents à se réaliser.","12":"<strong>Blocages & Épreuves :</strong> Blocages profonds et tenaces. Ennemis cachés agissant dans le silence de manière méthodique."},"2222":{"1":"<strong>Physique & Tempérament :</strong> Homme de grande taille, teint noir charbon, visage allongé avec marques, grands yeux expressifs, corps corpulent/gros. Sensible, influençable, aimant la collectivité.","2":"<strong>Finances :</strong> Revenus liés à la foule ou au public. Gains fluctuants selon la conjoncture collective.","3":"<strong>Entourage :</strong> Entourage fraternel nombreux et bavard. Échanges de nouvelles constants. Déplacements fréquents.","4":"<strong>Foyer :</strong> Foyer ouvert, animé et accueillant. Nombreuses visites de proches. Lignée familiale étendue.","5":"<strong>Enfants & Joies :</strong> Famille nombreuse, nombreux enfants. Joies collectives, fêtes de famille et vie sociale intense.","6":"<strong>Maladie :</strong> Maladies épidémiques, rétention d'eau ou problèmes lymphatiques. Serviteurs nombreux mais inconstants.","7":"<strong>Mariage & Conjoint :</strong> Conjoint très sociable, aimant la vie publique et les rassemblements. Associations d'intérêt public.","8":"<strong>Mort & Héritages :</strong> Mort au milieu des siens. Successions partagées entre de nombreux héritiers, sans grands heurts.","9":"<strong>Voyages & Foi :</strong> Voyages groupés ou vers des lieux de grande affluence. Rêves d'assemblées ou de foules.","10":"<strong>Gloire & Travail :</strong> Métiers au contact du public, enseignement collectif, administration municipale ou commerce général.","11":"<strong>Espoirs & Amis :</strong> Nombreux amis et soutiens populaires. Espoirs concrétisés par l'aide du groupe.","12":"<strong>Blocages & Épreuves :</strong> Blocages dus à la dépendance de l'avis d'autrui. Ennemis cachés agissant au sein du collectif."}}};
 PAGE_TITLES.analyse="Analyse du thème";
 function showAnalyse(){
@@ -2470,7 +2501,7 @@ function showAnalyse(){
   showPage("analyse");
 }
 
-/* ═══ CHAKALA : questions calculées sur le thème (formules du Raml Glossaire) ═══ */
+/* ═══ CHAKALA : questions calculées sur le thème (formules d'analyse) ═══ */
 const CHK=[{"c":"💍 Le Secret du Mariage","q":[{"t":"Le mariage projeté se réalisera-t-il ? [M1 + M7]","f":[1,7],"w":"La maison M1 représente le consultant (vous), tandis que la maison M7 incarne le partenaire et l'union elle-même. La copulation de ces deux maisons fusionne l'énergie des deux pôles pour révéler la nature profonde de votre union conjugale."},{"t":"Le mariage sera-t-il heureux et durable ? [M7 + M15]","f":[7,15],"w":"La maison M7 incarne le conjoint et l'union, tandis que la maison M15 représente le Juge (conclusion de l'affaire). Leur copulation indique si le bonheur conjugal sera couronné par la stabilité finale."},{"t":"Y aura-t-il une seconde épouse ou union ? [M7 + M5]","f":[7,5],"w":"La maison M7 représente le mariage établi, et la maison M5 représente le plaisir, l'amour libre et les enfants. Leur copulation montre si un amour parallèle se concrétisera par une seconde alliance."},{"t":"Mon partenaire m'est-il fidèle ? [M7 + M12]","f":[7,12],"w":"La maison M7 représente le partenaire, et la maison M12 représente les trahisons, les secrets cachés et les ennemis de l'ombre. Leur copulation révèle l'existence de secrets ou de jalousies externes dans le couple."},{"t":"Sommes-nous compatibles avec ce partenaire ? [M1 + M7]","f":[1,7],"w":"La maison M1 représente le consultant et la maison M7 représente l'autre. Leurs énergies élémentaires sont fusionnées ici pour évaluer le degré d'harmonie du couple."},{"t":"La dot sera-t-elle suffisante ? [M2 + M7]","f":[2,7],"w":"La maison M2 représente les biens mobiles et l'argent du ménage, et la maison M7 représente le conjoint. La copulation de M2 et M7 indique si les biens matériels et la dot seront satisfaisants pour l'union."},{"t":"Y a-t-il un risque de divorce ? [M7 + M8]","f":[7,8],"w":"La maison M7 représente l'union conjugale et la maison M8 représente la perte, la mort ou les séparations. La copulation de M7 et M8 indique s'il y a un risque sérieux de rupture ou de divorce."},{"t":"Y aura-t-il entente et harmonie durable dans le couple ? [M4 + M11 + M7 + M14]","f":[4,11,7,14],"w":"Copulation multiple de la maison M4 (foyer), la maison M11 (relations amicales et espoirs), la maison M7 (le couple) et la maison M14 (la bourse/l'avenir) pour évaluer la cohésion globale du foyer."},{"t":"L'homme aura-t-il des liaisons extraconjugales ? [M7 + M9]","f":[7,9],"w":"La maison M7 représente le mariage et la maison M9 représente le lointain, l'évasion et les pensées de déplacement. La copulation de ces deux maisons montre si l'esprit s'évade hors du lit conjugal."},{"t":"Quel est le secret moral ou la pureté de la fiancée ? [M5 + M13]","f":[5,13],"w":"La maison M5 représente la virginité, le plaisir et l'amour naissant, et la maison M13 représente le témoin du passé et la mémoire de l'esprit. Leur copulation révèle la pureté morale de la fiancée."},{"t":"Le/la partenaire aime-t-il/elle sincèrement son conjoint ? [M5 + M11]","f":[5,11],"w":"La maison M5 représente l'amour affectif, et la maison M11 représente l'amitié sincère et la loyauté. Leur copulation montre si les sentiments amoureux sont soutenus par une amitié et une confiance mutuelles."},{"t":"Le/la partenaire a-t-il/elle un amant ou un amour secret ? [M1 + M5 + M3 + M11]","f":[1,5,3,11],"w":"Copulation combinée du consultant (M1), des sentiments (M5), de l'entourage (M3) et des soutiens secrets (M11) pour révéler s'il existe une liaison de l'ombre."},{"t":"Combien d'époux ou d'épouses le consultant aura-t-il dans sa vie ? [M7 + M7]","f":[7,7],"w":"La copulation double de la maison M7 (le mariage avec lui-même) permet d'analyser le nombre d'alliances ou de mariages successifs qui marqueront la destinée du consultant."},{"t":"La personne divorcée (ou séparée) retournera-t-elle avec son conjoint ? [M6 + M7]","f":[6,7],"w":"La maison M6 représente les épreuves et blocages et la maison M7 représente le conjoint. Leur copulation indique si le couple séparé parviendra à surmonter les blocages pour se réconcilier."},{"t":"Quelle sera la conclusion/l'aboutissement ultime de cette union ? [M2 + M5 + M4 + M13]","f":[2,5,4,13],"w":"Copulation combinée de l'argent (M2), des enfants (M5), du foyer physique (M4) et du témoin (M13) pour donner le verdict final de l'aboutissement du mariage."}]},{"c":"✈️ Voyage & Déplacement","q":[{"t":"Mon voyage se réalisera-t-il ? [M1 + M9]","f":[1,9],"w":"La maison M1 représente le consultant, et la maison M9 représente le voyage et les déplacements lointains. Leur copulation montre si le consultant entrera en mouvement vers sa destination."},{"t":"Moyen de transport (Air, Mer, Terre) ? [M1 + M3 + M7 + M9]","f":[1,3,7,9],"w":"Copulation multiple associant le voyageur (M1), le transport ou l'entourage proche (M3), la route (M7) et la destination (M9) pour identifier le mode de déplacement le plus probable."},{"t":"Mon voyage sera-t-il sûr et profitable ? [M9 + M11]","f":[9,11],"w":"La maison M9 représente le voyage, et la maison M11 représente la protection, les espoirs et les aides reçues. Leur copulation détermine si le voyage se fera sous bonne garde et avec profit."},{"t":"Le voyageur ou l'absent reviendra-t-il ? [M9 + M4]","f":[9,4],"w":"La maison M9 représente le voyage et l'éloignement, tandis que la maison M4 représente le foyer paternel et le retour à la terre d'origine. Leur copulation montre si l'absent retournera chez lui."},{"t":"Direction du voyage (Est, Ouest, Nord, Sud) ? [M9 + M9]","f":[9,9],"w":"La copulation de la maison M9 avec elle-même permet d'analyser l'orientation et le point cardinal dominant vers lequel s'effectuera le déplacement."},{"t":"État actuel du chemin (En route, halte, bloqué) ? [M7 + M9]","f":[7,9],"w":"La maison M7 représente la route physique et la maison M9 représente le voyage. Leur copulation donne des détails précis sur l'état de la route, les éventuels barrages ou les arrêts forcés."},{"t":"Arrivée à destination ? [M1 + M7 + M15]","f":[1,7,15],"w":"Cette formule copule le voyageur (M1), la destination ou le but du voyage (M7), et le Juge (M15) pour synthétiser si l'arrivée se fera dans les conditions escomptées."},{"t":"Le voyageur ou l'absent est-il en vie ou décédé ? [M1 + M8]","f":[1,8],"w":"La maison M1 représente l'essence vitale de l'absent et la maison M8 représente la mort ou l'inconnu de l'au-delà. Leur copulation montre l'état de vie ou de mort de la personne concernée."},{"t":"L'absent reviendra-t-il rapidement ou tardivement ? [M1 + M15]","f":[1,15],"w":"La maison M1 représente le voyageur, and la maison M15 représente le Juge de la sentence. Leur copulation indique si le retour de l'absent est proche ou s'il sera retardé."},{"t":"Déménagement/Voyage : Est-il préférable de partir ou de rester ? [M1 + M7]","f":[1,7],"w":"La maison M1 représente le lieu de résidence actuel (rester), et la maison M7 représente le départ vers le face-à-face extérieur (partir). Leur copulation indique la meilleure décision à prendre."}]},{"c":"💰 Richesse & Finances","q":[{"t":"Vais-je acquérir une nouvelle richesse ? [M2 + M8]","f":[2,8],"w":"La maison M2 représente vos gains personnels, et la maison M8 représente l'argent extérieur, l'inconnu ou les dettes. Leur copulation indique l'issue financière de vos transactions."},{"t":"D'où viendront mes gains principaux ? [M2 + M2]","f":[2,2],"w":"La copulation de la maison M2 avec elle-même permet de déterminer la source ou l'origine principale de vos rentrées financières (travail, commerce, chance, héritage)."},{"t":"Mon investissement sera-t-il rentable ? [M2 + M11]","f":[2,11],"w":"La maison M2 représente l'argent investi, et la maison M11 représente les espoirs de gains et les alliés d'affaires. Leur copulation indique si l'investissement sera fructueux."},{"t":"Vais-je rembourser ma dette ? [M2 + M8]","f":[2,8],"w":"La maison M2 représente vos liquidités, et la maison M8 représente la dette et le créancier. Leur copulation montre si les capitaux permettront d'éteindre l'engagement."},{"t":"Vais-je subir une perte financière ? [M2 + M12]","f":[2,12],"w":"La maison M2 représente vos biens et la maison M12 représente les pertes cachées, les vols et les blocages. Leur copulation indique si vous risquez d'être dépouillé de vos biens."},{"t":"L'intention d'acquérir des biens sera-t-elle favorisée par le lieu ? [M2 + M5 + M4 + M13]","f":[2,5,4,13],"w":"Copulation combinée de l'argent (M2), des désirs de réussite (M5), du lieu physique (M4) et du témoin (M13) pour déterminer si le lieu est financièrement favorable."},{"t":"Mon commerce sera-t-il prospère ? [M2 + M10]","f":[2,10],"w":"La maison M2 représente la marchandise et les avoirs du commerce, et la maison M10 représente la réussite et la reconnaissance. Leur copulation détermine la prospérité du commerce."},{"t":"Vais-je recevoir un héritage, legs ou don ? [M2 + M8]","f":[2,8],"w":"La maison M2 représente vos biens personnels et la maison M8 représente l'argent suite à un décès ou héritage. Leur copulation indique si vous bénéficierez de legs ou de dons."}]},{"c":"🚀 Travail & Carrière","q":[{"t":"Réussirai-je dans ma carrière ? [M1 + M10]","f":[1,10],"w":"La maison M1 représente votre action personnelle, et la maison M10 représente les honneurs, l'élévation et l'emploi. Leur copulation montre la synergie entre vos efforts et votre élévation professionnelle."},{"t":"Vais-je obtenir cet emploi ? [M1 + M10 + M14]","f":[1,10,14],"w":"Copulation du candidat (M1), du poste visé (M10) et des gains futurs (M14) pour évaluer si l'embauche se concrétisera."},{"t":"Aurai-je une promotion ? [M10 + M11]","f":[10,11],"w":"La maison M10 représente l'emploi actuel, et la maison M11 représente les espoirs et les appuis extérieurs. Leur copulation révèle si une élévation de statut est favorisée."},{"t":"Quel secteur professionnel m'est favorable ? [M10 + M10]","f":[10,10],"w":"La copulation de la maison M10 avec elle-même permet d'analyser la vocation et le domaine d'activité le plus porteur de succès pour le consultant."},{"t":"Mon associé est-il loyal ? [M7 + M11]","f":[7,11],"w":"La maison M7 représente le partenaire d'affaires et la maison M11 représente la sincérité et la confiance. Leur copulation révèle la loyauté de votre associé."},{"t":"Dois-je quitter mon emploi ? [M1 + M10]","f":[1,10],"w":"La copulation de M1 (le consultant) et M10 (le poste actuel) montre si la relation avec votre emploi est harmonieuse ou s'il y a rupture énergétique."},{"t":"Vais-je réussir mon concours ou examen professionnel ? [M10 + M9]","f":[10,9],"w":"La maison M10 représente le succès professionnel et la maison M9 représente les examens et les études. Leur copulation indique les chances de réussite."},{"t":"Y a-t-il un risque de licenciement ou perte d'emploi ? [M10 + M8]","f":[10,8],"w":"La maison M10 représente votre emploi, et la maison M8 représente la fin, la perte et la rupture. Leur copulation montre si un licenciement ou une démission forcée est à craindre."}]},{"c":"🤰 Grossesse & Fécondité","q":[{"t":"Y aura-t-il une grossesse ? [M1 + M5]","f":[1,5],"w":"La maison M1 représente la consultante (mère), et la maison M5 représente les enfants et la fécondité. Leur copulation analyse directement la fertilité et l'annonce d'une grossesse."},{"t":"L'enfant sera-t-il garçon ou fille ? [M5 + M5]","f":[5,5],"w":"La copulation de la maison M5 avec elle-même permet d'analyser le sexe de l'enfant à venir par les caractéristiques masculines/féminines de la figure finale."},{"t":"La grossesse se déroulera-t-elle bien ? [M5 + M6]","f":[5,6],"w":"La maison M5 représente le fœtus et la maison M6 représente la santé et la fatigue corporelle. Leur copulation indique si la grossesse sera sans complication majeure."},{"t":"Suis-je stérile ? [M5 + M12]","f":[5,12],"w":"La maison M5 représente la fécondité et la maison M12 représente les secrets physiques et les blocages occultes. Leur copulation révèle l'existence de barrières à la procréation."},{"t":"L'accouchement sera-t-il facile ou difficile ? [M5 + M1]","f":[5,1],"w":"La maison M5 représente le fœtus et la maison M1 représente l'accouchement physique et la mère. Leur copulation montre le déroulement de la délivrance."},{"t":"Y aura-t-il des jumeaux ou une naissance multiple ? [M5 + M13]","f":[5,13],"w":"La maison M5 représente la fertilité et la maison M13 représente la multiplicité ou le témoin du passé. Leur copulation montre si plusieurs embryons sont conçus."}]},{"c":"🩺 Santé & Maladies","q":[{"t":"Vais-je guérir de cette maladie ? [M1 + M6]","f":[1,6],"w":"La maison M1 représente la force vitale du patient, et la maison M6 représente la maladie. Leur copulation montre si la vitalité surmontera le mal."},{"t":"Quelle est l'origine de ma maladie ? [M6 + M6]","f":[6,6],"w":"La copulation de la maison M6 avec elle-même permet d'analyser l'origine interne ou externe du mal physique."},{"t":"Y a-t-il un risque vital ? [M1 + M8]","f":[1,8],"w":"La maison M1 représente l'essence vitale et la maison M8 représente la fin physique et la mort. Leur copulation montre si le mal met en péril la vie du patient."},{"t":"Ce médecin ou ce traitement sera-t-il efficace ? [M6 + M11]","f":[6,11],"w":"La maison M6 représente la maladie et la maison M11 représente l'espoir et le remède. Leur copulation indique si le traitement apportera l'effet désiré."},{"t":"La maladie sera-t-elle longue ou courte ? [M6 + M15]","f":[6,15],"w":"La maison M6 représente la maladie et la maison M15 représente la conclusion. Leur copulation montre si la maladie s'étendra dans le temps ou sera éphémère."},{"t":"Le trouble est-il mental/nerveux ou physique ? [M6 + M12]","f":[6,12],"w":"La maison M6 représente le corps physique et la maison M12 représente l'inconscient et les tourments de l'esprit. Leur copulation montre la nature psychique ou somatique du trouble."}]},{"c":"🔍 Objet Perdu & Vol","q":[{"t":"Où se trouve l'objet perdu ou volé ? [M7 + M8]","f":[7,8],"w":"La maison M7 représente le détenteur ou le voleur de l'objet, et la maison M8 représente la disparition. Leur copulation indique si l'objet est toujours à proximité ou s'il a fui."},{"t":"Qui est le voleur ? [M7 + M8]","f":[7,8],"w":"La maison M7 représente la personne suspectée ou externe, et la maison M8 représente l'inconnu et la perte. Leur copulation donne les indices physiques et l'identité du voleur."},{"t":"Vais-je récupérer l'objet ? [M7 + M1]","f":[7,1],"w":"La maison M7 représente l'objet ou celui qui le retient, et la maison M1 représente le propriétaire. Leur copulation montre si l'objet retournera à son propriétaire d'origine."},{"t":"L'objet est-il caché ou perdu par oubli ? [M7 + M4]","f":[7,4],"w":"La maison M7 représente l'objet et la maison M4 représente le foyer et la terre. Leur copulation indique si l'objet est simplement égaré au sein de la maison ou s'il y a vu vol externe."},{"t":"Le voleur est-il un homme ou une femme ? [M7 + M7]","f":[7,7],"w":"La copulation de la maison M7 avec elle-même permet de définir les traits physiques et le genre (masculin/féminin) du voleur présumé."},{"t":"L'objet est-il dans la maison ou à l'extérieur ? [M7 + M15]","f":[7,15],"w":"La maison M7 représente le voleur ou l'objet et la maison M15 représente le Juge. Leur copulation montre si l'objet est toujours localisé dans l'espace intérieur du consultant."}]},{"c":"💎 Trésor & Objet Caché","q":[{"t":"Y a-t-il un trésor caché en ce lieu ? [M2 + M4]","f":[2,4],"w":"La maison M2 représente la richesse matérielle, et la maison M4 représente le sous-sol, la terre et les fondations du foyer. Leur copulation révèle si un trésor ou secret de valeur est enfoui sous le sol."},{"t":"Quelle est la valeur de ce trésor ? [M2 + M1]","f":[2,1],"w":"La maison M2 représente la valeur intrinsèque et la maison M1 représente le consultant. Leur copulation indique si le trésor apportera une richesse spirituelle ou matérielle significative."},{"t":"Y a-t-il des gardiens spirituels (djinns/rassad) sur ce trésor ? [M4 + M12]","f":[4,12],"w":"La maison M4 représente la terre où repose le trésor et la maison M12 représente le monde invisible et les forces secrètes. Leur copulation montre si le trésor est gardé spirituellement."},{"t":"Quelle est la profondeur du trésor ? [M4 + M4]","f":[4,4],"w":"La copulation de la maison M4 avec elle-même permet d'analyser la profondeur ou l'accessibilité physique du dépôt précieux dans le sous-sol."},{"t":"Réussirons-nous à l'extraire en toute sécurité ? [M4 + M16]","f":[4,16],"w":"La maison M4 représente la terre et la maison M16 représente l'aboutissement général du thème. Leur copulation révèle si l'excavation sera couronnée de succès et sans danger."}]},{"c":"🛑 Sihr & Protection Occulte","q":[{"t":"Suis-je victime de sorcellerie ? [M6 + M12]","f":[6,12],"w":"La maison M6 représente les faiblesses physiques, et la maison M12 représente la sorcellerie et les blocages invisibles. Leur copulation révèle si le blocage provient d'une cause mystique."},{"t":"Pourquoi mes affaires sont-elles bloquées ? [M6 + M12]","f":[6,12],"w":"La maison M6 et la maison M12 copulées révèlent l'origine profonde de vos blocages récurrents dans la vie quotidienne."},{"t":"Quel est le type de sorcellerie (mangé, enterré, écrit, suspendu) ? [M12 + M12]","f":[12,12],"w":"La copulation de la maison M12 avec elle-même permet d'analyser le mode de manifestation et le type de magie noire utilisé (terrestre, aérienne, aqueuse ou ignée)."},{"t":"Qui a fait ce travail occulte ? [M12 + M7]","f":[12,7],"w":"La maison M12 représente les ennemis cachés et la maison M7 représente le face-à-face ou l'autre. Leur copulation montre si le travail provient d'un proche ou d'un rival déclaré."},{"t":"Le traitement spirituel actuel sera-t-il efficace ? [M12 + M1]","f":[12,1],"w":"La maison M12 représente le mal occulte et la maison M1 représente le consultant. Leur copulation indique si les remèdes et prières permettront de dissoudre le sortilège."},{"t":"Suis-je possédé par un djinn ou victime du mauvais œil ? [M12 + M6]","f":[12,6],"w":"La maison M12 représente les esprits et la maison M6 représente l'état physique. Leur copulation montre si les troubles proviennent d'une influence d'un esprit ou du mauvais œil."}]},{"c":"👶 Enfants","q":[{"t":"Quel sera l'avenir de mon enfant ? [M5 + M10]","f":[5,10],"w":"La maison M5 représente l'enfant et la maison M10 représente son statut social et son élévation. Leur copulation montre la réussite et la destinée de vos enfants."},{"t":"Mon enfant réussira-t-il ses études ? [M5 + M9]","f":[5,9],"w":"La maison M5 représente l'enfant et la maison M9 représente les études supérieures et les voyages d'apprentissage. Leur copulation indique les perspectives de réussite scolaire."},{"t":"Mes enfants seront-ils obéissants et respectueux ? [M5 + M1]","f":[5,1],"w":"La maison M5 représente les enfants et la maison M1 représente le parent. Leur copulation montre l'harmonie et l'obéissance des enfants envers l'autorité parentale."},{"t":"Combien d'enfants aurai-je dans ma vie ? [M5 + M5]","f":[5,5],"w":"La copulation de la maison M5 avec elle-même permet d'analyser le nombre d'enfants et la taille de la descendance du consultant."},{"t":"Mon enfant malade va-t-il guérir ? [M5 + M6]","f":[5,6],"w":"La maison M5 représente l'enfant et la maison M6 représente les troubles physiques. Leur copulation montre l'évolution de sa santé et le retour de sa vitalité."},{"t":"Mon enfant va-t-il voyager, déménager ou s'expatrier ? [M5 + M9]","f":[5,9],"w":"La maison M5 représente l'enfant et la maison M9 représente le lointain et l'étranger. Leur copulation indique si l'enfant s'installera ou voyagera à l'étranger."}]},{"c":"⛓️ Prisonnier & Procès","q":[{"t":"Le prisonnier sera-t-il libéré ? [M12 + M1]","f":[12,1],"w":"La maison M12 représente l'enfermement et la maison M1 représente la liberté physique. Leur copulation révèle si les portes de la prison s'ouvriront prochainement."},{"t":"Quel sera le verdict du procès ? [M15 + M16]","f":[15,16],"w":"La maison M15 représente le Juge et la maison M16 représente la fin définitive de toutes choses. Leur copulation montre le verdict ultime du procès."},{"t":"Combien de temps durera l'emprisonnement ? [M12 + M15]","f":[12,15],"w":"La maison M12 représente la prison et la maison M15 représente le Juge. Leur copulation indique si la peine sera longue, réduite ou assortie d'un sursis."},{"t":"Comment est la santé du prisonnier ? [M12 + M6]","f":[12,6],"w":"La maison M12 représente l'état du prisonnier et la maison M6 représente sa santé physique. Leur copulation montre les risques de maladie ou de fatigue durant l'incarcération."},{"t":"Le prisonnier peut-il s'évader ou être gracié ? [M12 + M11]","f":[12,11],"w":"La maison M12 représente l'enfermement et la maison M11 représente l'aide providentielle, la grâce ou les amis. Leur copulation montre si une opportunité d'évasion ou de grâce se présentera."}]},{"c":"⚔️ Ennemis & Conflits","q":[{"t":"Qui est mon ennemi caché ? [M12 + M12]","f":[12,12],"w":"La copulation double de la maison M12 révèle les traits physiques et le domaine d'activité de votre ennemi le plus redoutable."},{"t":"Vaincrai-je mon ennemi ? [M1 + M7]","f":[1,7],"w":"La maison M1 représente le consultant et la maison M7 représente le rival déclaré. Leur copulation montre qui sortira vainqueur de la confrontation directe."},{"t":"Y a-t-il un complot actif contre moi ? [M12 + M11]","f":[12,11],"w":"La maison M12 représente les actions dans l'ombre et la maison M11 représente les cercles d'amis. Leur copulation révèle si un complot ou une trahison se trame parmi vos fréquentations."},{"t":"Une réconciliation est-elle possible ? [M12 + M7]","f":[12,7],"w":"La maison M12 représente les conflits et rancœurs, et la maison M7 représente l'autre. Leur copulation montre si un dialogue de paix et une réconciliation sont envisageables."},{"t":"Quelle est la force ou l'influence de mon rival ? [M12 + M10]","f":[12,10],"w":"La maison M12 représente l'ennemi caché et la maison M10 représente le pouvoir et les soutiens officiels. Leur copulation montre si le rival bénéficie d'appuis puissants."}]},{"c":"🎯 Projet & Vœux","q":[{"t":"Mon projet ou vœu se réalisera-t-il ? [M1 + M11]","f":[1,11],"w":"La maison M1 représente le consultant et la maison M11 représente ses espoirs, ses projets et ses soutiens. Leur copulation montre la concrétisation de vos ambitions."},{"t":"Quels obstacles freineront mon projet ? [M12 + M12]","f":[12,12],"w":"La copulation de la maison M12 avec elle-même indique la nature des blocages ou complots cachés qui retardent la réussite de votre projet."},{"t":"Recevrai-je de l'aide pour réaliser mon projet ? [M11 + M11]","f":[11,11],"w":"La copulation de la maison M11 avec elle-même révèle si des alliés, des mécènes ou des amis fidèles interviendront pour vous aider à réussir."},{"t":"Mon projet sera-t-il durable et pérenne ? [M11 + M4]","f":[11,4],"w":"La maison M11 représente vos désirs d'avenir et la maison M4 représente les fondations solides de la terre. Leur copulation montre si le projet prendra racine de manière pérenne."},{"t":"Mon projet nécessite-t-il un voyage ou partenariat ? [M11 + M9]","f":[11,9],"w":"La maison M11 représente le projet et la maison M9 représente le lointain et le mouvement. Leur copulation montre si vous devez vous associer ou voyager pour réussir."}]},{"c":"🧠 La Pensée Secrète (Al-Damir)","q":[{"t":"Quelle est ma pensée actuelle ? [M1 + M15]","f":[1,15],"w":"La maison M1 représente le mental conscient et l'attitude apparente du consultant. M15 est la maison du Juge (raison, intellect, verdict final). Leur copulation révèle l'intention cachée (al-damîr), c'est-à-dire ce qui préoccupe réellement et secrètement le cœur du demandeur au moment du tracé géomantique."},{"t":"Quelle est ma véritable intention ? [M1 + M13]","f":[1,13],"w":"La maison M1 représente le mental conscient et la maison M13 représente le témoin direct des motivations passées du consultant. Leur copulation révèle l'intention profonde."},{"t":"Quel est le secret que cache mon interlocuteur ? [M13 + M13]","f":[13,13],"w":"La copulation de la maison M13 avec elle-même permet d'analyser les secrets intimes et les intentions voilées des autres envers vous."},{"t":"Quelle est la tendance générale du thème ? [M15 + M15]","f":[15,15],"w":"La copulation du Juge avec lui-même résume l'esprit global et la conclusion définitive de la consultation géomantique."},{"t":"Quelle est la pensée de la femme ou du partenaire ? [M7 + M13]","f":[7,13],"w":"La maison M7 représente le partenaire et la maison M13 représente le témoin. Leur copulation montre les secrets, désirs et préoccupations de l'autre."}]},{"c":"🤝 Le Miroir de l'Amitié","q":[{"t":"Cette amitié est-elle sincère ? [M11 + M7]","f":[11,7],"w":"La maison M11 est la maison des amis, des soutiens et des espoirs. M7 représente la relation d'égal à égal. Copuler ces deux maisons permet de sonder la sincérité et la réciprocité d'une amitié ou d'une association."},{"t":"Mon ami risque-t-il de me trahir ? [M11 + M12]","f":[11,12],"w":"La maison M11 représente l'ami et la maison M12 représente la trahison et les ennemis cachés. Leur copulation montre si votre ami a des sentiments inamicaux ou s'il prépare une trahison."},{"t":"Mon allié ou soutien est-il fiable ? [M11 + M1]","f":[11,1],"w":"La maison M11 représente le protecteur ou l'allié, et la maison M1 représente le consultant. Leur copulation montre si cette personne agira de manière fiable pour vous aider."},{"t":"Vais-je trouver de vrais amis ? [M11 + M5]","f":[11,5],"w":"La maison M11 représente vos relations amicales et la maison M5 représente les nouvelles rencontres et les plaisirs partagés. Leur copulation montre si de nouvelles amitiés fidèles se créeront."},{"t":"Puis-je confier mes secrets à cette personne ? [M11 + M13]","f":[11,13],"w":"La maison M11 représente l'ami et la maison M13 représente le témoin de l'esprit. Leur copulation révèle si cette personne est digne de confiance et saura préserver vos secrets."},{"t":"Quelle est l'intention cachée de mon ami envers moi ? [M11 + M15]","f":[11,15],"w":"La maison M11 représente l'ami et la maison M15 représente la conclusion du thème. Leur copulation révèle la véritable intention morale et spirituelle de votre allié."}]},{"c":"⚖️ Justice & Procès","q":[{"t":"Le suspect est-il innocent ou coupable ? [M6 + M8]","f":[6,8],"w":"La maison M6 représente l'accusé sous le coup de la faute ou la servitude, et la maison M8 représente l'inconnu de la sentence. Leur copulation révèle la culpabilité ou l'innocence."},{"t":"Vais-je gagner mon procès ? [M1 + M7]","f":[1,7],"w":"La maison M1 représente le consultant (demandeur) et la maison M7 représente la partie adverse. Leur copulation indique si l'issue légale favorisera vos prétentions."},{"t":"Mon témoin sera-t-il favorable ? [M3 + M7]","f":[3,7],"w":"La maison M3 représente l'entourage proche et les témoins, et la maison M7 représente le tribunal ou l'autre partie. Leur copulation indique si le témoignage sera favorable et crédible."},{"t":"Mon avocat est-il efficace et loyal ? [M6 + M7]","f":[6,7],"w":"La maison M6 représente le mandataire et l'avocat et la maison M7 représente la justice. Leur copulation montre le dévouement et l'efficacité de votre représentant légal."},{"t":"Quelle sera la sentence finale ? [M15 + M16]","f":[15,16],"w":"La maison M15 représente le Juge et la maison M16 représente la conclusion du thème. Leur copulation montre la nature de la décision du tribunal."}]},{"c":"⚔️ Conflits & Rivalités","q":[{"t":"Quelle armée gagnera la bataille ? [M9 + M12]","f":[9,12],"w":"La maison M9 représente les forces en déplacement (attaquant) et la maison M12 représente le retranchement (défenseur). Leur copulation indique quelle force remportera la victoire."},{"t":"L'attaquant ou le défenseur gagnera-t-il ? [M3 + M9]","f":[3,9],"w":"La maison M3 représente les forces locales et la maison M9 représente les renforts. Leur copulation montre quelle armée sera victorieuse."}]},{"c":"💸 Recette Latourou : Argent du Jour","q":[{"t":"Calcul de l'Argent du Jour (Verdict Latourou) [M1 à M8]","f":[1,5,2,6,3,7,4,8],"w":"La Recette Latourou copule en cascade toutes les maisons du monde extérieur (M1 à M8) par fusions de couples pour dégager le verdict quotidien des gains ou événements majeurs de la journée (l'argent du jour)."}]}];
 const cop2=(a,b)=>[0,1,2,3].map(i=>((+a[i]+ +b[i])%2===0)?"2":"1").join("");
 function chakalaResult(f,codes){
@@ -2497,6 +2528,492 @@ function chakalaSection(codes){
   return `<div class="card"><span class="eyebrow">🔮 Questions de Chakala — calculées sur votre thème</span>
     <p style="font-size:11.5px;color:var(--text2);margin:6px 0 10px">Chaque question associe des maisons (accouplement) : la figure obtenue est affichée. La tendance indiquée vient de la nature de cette figure. Touchez une question pour le détail.</p>${cats}</div>`;
 }
+</script>
+<script>
+/* ════════════════════════════════════════════════════════════════
+   RAMLOU v1.6 — Numérotation · Recettes et secrets · Chapelet+ · Match de football
+════════════════════════════════════════════════════════════════ */
+(function(){
+const $id=id=>document.getElementById(id);
+const fnm=code=>(figByCode(code)?.name)||code;
+const fsub=s=>String(s).replace(/\{(\d{4})\}/g,(m,c)=>fnm(c));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch{return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}};
+window.R16LS=LS;
+
+/* ─────────────── NUMÉROTATION ───────────────
+   La figure de M1 « dirige » : sa maison propre (ordre du livre) devient le n° 1,
+   la maison de la figure suivante le n° 2, etc. (cycle de 16). */
+const BOOK_ORDER=["1121","1222","2111","2212","1111","1212","2122","2221","1122","1221","2112","2211","1112","1211","2121","2222"];
+window.numOfHouse=(k,chart)=>{const c=(chart||state.chart);if(!c)return null;const m1=c.find(e=>e.houseId===1).code;return((k-(BOOK_ORDER.indexOf(m1)+1)+16)%16)+1;};
+window.toggleNumerotation=function(){SET.numerotation=!SET.numerotation;saveSettings();renderResult();};
+
+/* ─────────────── RECETTES ET SECRETS ───────────────
+   Données de la tradition, reformulées. {code} = nom de la figure. */
+const RS_SAC={
+ "1222":{give:"un pagne ou un tissu noir",to:"un homme",day:"jeudi matin",time:"8 h – 9 h"},
+ "1121":{give:"un litre de lait et 3 ou 7 colas blancs",to:"un homme",day:"mercredi après-midi",time:"13 h – 16 h"},
+ "2212":{give:"7 kg de sel",to:"une femme",day:"lundi",time:"17 h – 21 h"},
+ "2111":{give:"une paire de chaussures noires",to:"une femme",day:"jeudi",time:"22 h – minuit"},
+ "1212":{give:"6 litres de lait avec un coq blanc ou un mouton",to:"un homme",day:"mardi",time:"17 h – 18 h"},
+ "1111":{give:"un coq rouge ou une chèvre",to:"un homme",day:"lundi",time:"13 h – 15 h"},
+ "2221":{give:"une chèvre ou un mouton blanc, ou un coq rouge",to:"une femme",day:"samedi",time:"22 h – minuit"},
+ "2122":{give:"un coq blanc",to:"un homme",day:"mardi",time:"10 h – 12 h"},
+ "1221":{give:"un boubou ou un pagne déjà porté",to:"une femme",day:"n'importe quel jour",time:"18 h – 20 h"},
+ "1122":{give:"3 plats de riz à la viande",to:"des hommes",day:"dimanche",time:"13 h – 15 h"},
+ "2211":{give:"un coq rouge, 7 colas rouges et 7 colas blancs",to:"une femme",day:"vendredi",time:"20 h – 22 h"},
+ "2112":{give:"3 kg de riz, 3 kg de mil et 3 kg de maïs",to:"un homme",day:"n'importe quel jour",time:"18 h – 22 h"},
+ "1211":{give:"un plat de riz à la viande de coq",to:"des femmes",day:"vendredi",time:"13 h – 15 h"},
+ "1112":{give:"un cola blanc",to:"une femme",day:"samedi",time:"10 h – 12 h"},
+ "2222":{give:"3 plats de riz à la viande de chèvre",to:"des hommes",day:"jour non précisé",time:"6 h du matin"},
+ "2121":{give:"10 colas, du tissu blanc et un coq blanc",to:"une femme",day:"dimanche",time:"17 h – 18 h"}
+};
+const RS_JOURS=[["Dimanche","1122","2121"],["Lundi","1111","2212"],["Mardi","1212","2122"],["Mercredi","1121","2222"],["Jeudi","1222","2111"],["Vendredi","1211","2211"],["Samedi","1112","2221"]];
+const RS_REC=[
+ {s:"Argent et biens",f:"2121",h:2,give:"du lait chauffé puis refroidi, à boire",t:"En maison 2, {2121} tarde à se concrétiser : on conseille de faire chauffer du lait, de le laisser tiédir puis de le boire en guise de sacrifice."},
+ {s:"Argent et biens",f:"1222",h:2,give:"pas nécessaire",t:"{1222} est ici dans sa maison d'origine et y reste : le gain viendra, sacrifice ou non, comme le chasseur sûr de rapporter du gibier."},
+ {s:"Argent et biens",f:"2222",h:13,give:"beaucoup de colas et un poulet",t:"Retournement de fortune et risque de perte : pour protéger ses biens, faire l'aumône de nombreux colas et d'un poulet."},
+ {s:"Pouvoir et autorité",f:"2222",h:1,give:"des colas neufs",t:"La popularité est là, mais le pouvoir se gagne en luttant : une sadaka de colas neufs prépare ce combat."},
+ {s:"Pouvoir et autorité",f:"2222",h:10,give:"lait et colas ; mouton et lait ; une vache pour le pouvoir",t:"Si une autorité intervient dans une affaire d'argent ou de mariage : aumône de lait et de colas. Pour une personne déjà influente qui vise le pouvoir : sacrifice d'une vache ; pour l'abondance : un mouton et du lait."},
+ {s:"Famille et foyer",f:"2222",h:4,give:"du lait et un repas partagé",t:"Maison animée, famille nombreuse, beaucoup de visiteurs : donner du lait en aumône et offrir un repas en commun."},
+ {s:"Amour et enfants",f:"2222",h:5,give:"un mouton, un poulet et du lait",t:"Relations nombreuses, grossesse possible (parfois des jumeaux) : aumône d'un mouton, d'un poulet et de lait."},
+ {s:"Ennemis et protection",f:"2222",h:12,give:"de l'argent liquide, en quantité",t:"Des ennemis nombreux, souvent inconnus, qui ne l'emporteront pas : aumône d'argent liquide et prudence dans ses paroles."},
+ {s:"Santé",f:"1221",h:6,give:"selon le cas",t:"Certains prescrivent un sacrifice pour empêcher le mal. Mais en maison 6 le mal est déjà présent : le sacrifice sert surtout à le soulager."},
+ {s:"Réussite à venir",f:"2222",h:14,give:"une offrande adaptée à la question",t:"Le gain annoncé est possible, mais il dépend d'une offrande."}
+];
+const RS_SEC=[
+ {s:"Popularité",f:"2222",ti:"Attirer du monde, être apprécié",st:"Écrire {2222} 6 666 fois (ou 313 + 114, 80 ou 800 fois). Mélanger l'eau obtenue avec 8 parfums et se laver matin et soir pendant 28 jours, avec l'intention d'être entouré et aimé."},
+ {s:"Mariage",f:"2122",ti:"Trouver un époux ou une épouse",st:"Écrire {2122} 70 + 45 + 16 + 236 fois. Mélanger l'eau avec du lait et 4 parfums (3 pour un homme), puis se laver chaque soir pendant 14 nuits avec l'intention de se marier.",sac:"41 colas blancs, remis à une personne de l'autre sexe."},
+ {s:"Couple",f:"1112",ti:"Garder son conjoint",st:"Écrire {1112} 150 ou 132 fois, mélanger l'eau (nassi) avec du miel et s'en servir pour la toilette intime avant les rapports, 5 fois. Valable pour l'homme et la femme."},
+ {s:"Enfant",f:"1111",ti:"Avoir un enfant",st:"Écrire {1111} 111, 444 ou 1 111 fois et boire l'eau (nassi) avant les rapports, pendant 21 jours.",note:"En cas de difficulté, consultez aussi un médecin."},
+ {s:"Vision et mémoire",f:"2121",ti:"Avoir des visions la nuit",st:"Chaque soir avant de dormir, écrire {2121} 55 fois. Se laver le visage 3 fois avec l'eau, puis boire le reste mélangé à du miel. Pendant 15 jours."},
+ {s:"Vision et mémoire",f:"2121",ti:"Avoir une bonne mémoire",st:"Écrire {2121} 88 fois et mélanger l'eau avec du lait ; en boire un peu et se laver avec chaque soir pendant 15 jours."},
+ {s:"Commerce et argent",f:"2121",ti:"Attirer les clients",st:"Écrire {2121} 6 380 fois, mélanger l'eau (nassi) avec 6 parfums et se laver pendant 12 jours. En asperger de temps en temps la marchandise ou la boutique."},
+ {s:"Commerce et argent",f:"2211",ti:"Ouverture rapide pour l'argent",st:"Écrire {2211} 32 fois, faire bouillir 3 œufs de poule dans l'eau (nassi) et les manger. Écrire ensuite Younous 555 fois et cuire 5 poissons avec cette eau.",sac:"5 oranges données à des enfants, un vendredi matin entre 10 h et 15 h."},
+ {s:"Commerce et argent",f:"1111",ti:"Commerçant : voyage rapide",st:"Écrire {1111} 3 108 fois (444 × 7), mélanger l'eau (nassi) avec un nid de pigeon émietté, de l'eau et du lait. Se laver debout sur un tabouret de 7 h à 8 h, pendant 21 jours.",sac:"deux couples de pigeons blancs, un lundi."},
+ {s:"Chance",f:"1222",ti:"Chance et ouverture en toute chose",st:"Écrire {1222} 918 fois et en faire un petit gri-gri cousu dans une peau (le livre cite la hyène). Réécrire {1222} 918 fois, mélanger l'eau (nassi) avec 9 parfums et se laver 9 fois dans la même journée, un jeudi."},
+ {s:"Protection",f:"2211",ti:"Défaire un mauvais travail",st:"Écrire {2211} 489, 594 ou 1 111 fois. Ajouter à l'eau (nassi) de l'eau de mer et de l'eau bénite, faire bouillir et en boire un peu. Se laver 12 fois dans la même nuit, de préférence un vendredi ou un dimanche soir.",sac:"4 kg de mil (pour une femme) ou 3 kg de riz (pour un homme), à donner à n'importe qui."},
+ {s:"Protection",f:"1121",ti:"Apaiser vite un problème grave",st:"Tracer {1121} 16 fois sur le sol, prier avec concentration, puis verser de l'eau sur toutes les figures tracées.",sac:"5 savons."}
+];
+const RS_CAR={"2111":"prudent · spiritualité, évolution","1222":"généreux · progrès","1121":"écervelé · jeune garçon, violence","2122":"déterminé · combattant","1212":"qui affronte · échec, perte, diminution","1111":"qui voyage beaucoup · la route","1221":"câlin(e) · blocage, arrêt","1122":"l'unique · petite fortune, chance, succès","2221":"triste · chagrin, idées noires","1112":"malveillant · mensonge, escroquerie","2211":"bavard · grande fortune, abondance","2112":"qui dialogue · union","2222":"bienfaisant · le peuple, la foule, le désordre","1211":"la vierge · jeune fille, amour, paresse","2121":"fortuné · amélioration, sécurité, satisfaction"};
+
+let RS_TAB="theme",RS_SUJ="";
+const gl=c=>`<div style="flex:0 0 auto">${dotsHTML(c,"sm")}</div>`;
+const rcard=(c,body)=>`<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 12px;margin-bottom:8px;border-radius:12px;border:1px solid rgba(244,169,66,.22);background:rgba(244,169,66,.04)">${gl(c)}<div style="flex:1;font-size:13px;line-height:1.45;color:var(--text)">${body}</div></div>`;
+const sacLines=x=>`<div><b>Offrande :</b> ${escHTML(x.give)}</div><div><b>À donner à :</b> ${escHTML(x.to)}</div><div><b>Quand :</b> ${escHTML(x.day)}, ${escHTML(x.time)}</div>`;
+const SRC="";
+const DISC=`<p style="font-size:11px;color:var(--text3);margin-top:6px">Ces pratiques relèvent de la tradition et de la croyance. Elles ne remplacent jamais un médecin.</p>`;
+
+window.showRecettes=function(tab){
+  if(tab)RS_TAB=tab;
+  if(RS_TAB==="theme"&&!state.chart)RS_TAB="sac";
+  const tabs=[["theme","Pour ce thème"],["sac","Sacrifices des figures"],["rec","Recettes du livre"],["sec","Secrets"],["jours","Jours et heures"],["car","Caractères"]];
+  let h=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${tabs.filter(t=>t[0]!=="theme"||state.chart).map(([k,l])=>`<button class="btn btn-sm ${RS_TAB===k?"btn-primary":"btn-secondary"}" style="width:auto;flex:0 0 auto" onclick="__rsTab('${k}')">${l}</button>`).join("")}</div>`;
+  const chips=list=>`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${["",...list].map(s=>`<button class="btn btn-sm ${RS_SUJ===s?"btn-primary":"btn-ghost"}" style="width:auto;flex:0 0 auto;font-size:11px" onclick='window.__rsSuj(${JSON.stringify(s)})'>${s?escHTML(s):"Tous les sujets"}</button>`).join("")}</div>`;
+  const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
+  if(RS_TAB==="theme"){
+    const at=id=>state.chart.find(e=>e.houseId===id).code;
+    h+=`<p style="font-size:12.5px;color:var(--text2);margin-bottom:8px">Sacrifice propre aux figures principales de ton thème, puis les recettes du livre qui correspondent à une figure dans sa maison.</p>`;
+    [[1,"Figure qui dirige (M1)"],[15,"Figure du juge (M15)"]].forEach(([k,l])=>{const c=at(k),x=RS_SAC[c];if(x)h+=rcard(c,`<div style="color:var(--gold2);margin-bottom:4px"><b>${l} : ${escHTML(fnm(c))}</b></div>${sacLines(x)}`);});
+    const found=RS_REC.filter(r=>at(r.h)===r.f);
+    h+=`<div class="eyebrow" style="margin:12px 0 6px">Recettes qui s'appliquent à ce thème</div>`;
+    h+=found.length?found.map(r=>rcard(r.f,`<b>${escHTML(fnm(r.f))}</b> <small style="color:var(--text3)">· M${r.h} · ${escHTML(r.s)}</small>${r.give?`<div><b>Offrande :</b> ${escHTML(r.give)}</div>`:""}<div style="color:var(--text2)">${escHTML(fsub(r.t))}</div>`)).join(""):`<p style="font-size:12.5px;color:var(--text2)">Aucune recette du livre ne correspond exactement à une figure de ce thème dans sa maison.</p>`;
+    const d=new Date(state.timestamp||Date.now()),j=RS_JOURS[d.getDay()];
+    h+=`<div class="eyebrow" style="margin:12px 0 6px">Jour du tracé : ${j[0]}</div><p style="font-size:12.5px;color:var(--text)">Figure du matin : <b>${escHTML(fnm(j[1]))}</b> · figure du soir : <b>${escHTML(fnm(j[2]))}</b></p>`;
+  }else if(RS_TAB==="sac"){
+    h+=`<p style="font-size:12.5px;color:var(--text2);margin-bottom:8px">Le sacrifice de chaque figure : l'offrande, à qui la donner, et quand.</p>`;
+    h+=BOOK_ORDER.map(c=>RS_SAC[c]?rcard(c,`<div style="color:var(--gold2);margin-bottom:4px"><b>${escHTML(fnm(c))}</b></div>${sacLines(RS_SAC[c])}`):"").join("");
+  }else if(RS_TAB==="rec"){
+    const subs=uniq(RS_REC.map(r=>r.s));h+=`<p style="font-size:12.5px;color:var(--text2);margin-bottom:8px">Recettes liées à une figure dans une maison précise.</p>`+chips(subs);
+    subs.filter(s=>!RS_SUJ||s===RS_SUJ).forEach(s=>{h+=`<div class="eyebrow" style="margin:10px 0 6px">${escHTML(s)}</div>`;RS_REC.filter(r=>r.s===s).forEach(r=>{h+=rcard(r.f,`<b>${escHTML(fnm(r.f))}</b> <small style="color:var(--text3)">· M${r.h}</small>${r.give?`<div><b>Offrande :</b> ${escHTML(r.give)}</div>`:""}<div style="color:var(--text2)">${escHTML(fsub(r.t))}</div>`);});});
+  }else if(RS_TAB==="sec"){
+    const subs=uniq(RS_SEC.map(r=>r.s));h+=chips(subs);
+    subs.filter(s=>!RS_SUJ||s===RS_SUJ).forEach(s=>{h+=`<div class="eyebrow" style="margin:10px 0 6px">${escHTML(s)}</div>`;RS_SEC.filter(r=>r.s===s).forEach(r=>{h+=rcard(r.f,`<b>${escHTML(r.ti)}</b> <small style="color:var(--text3)">· ${escHTML(fnm(r.f))}</small><div style="color:var(--text2);margin-top:3px">${escHTML(fsub(r.st))}</div>${r.sac?`<div style="margin-top:3px"><b>Sacrifice :</b> ${escHTML(r.sac)}</div>`:""}${r.note?`<div style="margin-top:3px;color:var(--gold3)">${escHTML(r.note)}</div>`:""}`);});});
+  }else if(RS_TAB==="jours"){
+    h+=`<p style="font-size:12.5px;color:var(--text2);margin-bottom:8px">Figure qui gouverne le matin et le soir de chaque jour.</p>`;
+    h+=RS_JOURS.map(([j,m,s])=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(244,169,66,.15)"><b style="flex:0 0 84px;color:var(--gold2)">${j}</b><div style="flex:1;display:flex;gap:14px;font-size:12.5px"><span>${dotsHTML(m,"sm")} Matin : ${escHTML(fnm(m))}</span><span>${dotsHTML(s,"sm")} Soir : ${escHTML(fnm(s))}</span></div></div>`).join("");
+  }else{
+    h+=`<p style="font-size:12.5px;color:var(--text2);margin-bottom:8px">Reconnaître les personnes qui ressemblent aux figures.</p>`;
+    h+=BOOK_ORDER.filter(c=>RS_CAR[c]).map(c=>rcard(c,`<b>${escHTML(fnm(c))}</b><div style="color:var(--text2)">Quelqu'un de ${escHTML(RS_CAR[c])}</div>`)).join("");
+  }
+  h+=SRC+DISC;
+  $id("recettesRoot").innerHTML=h;
+  showPage("recettes");
+};
+window.__rsSuj=s=>{RS_SUJ=s;showRecettes();};
+window.__rsTab=k=>{RS_SUJ="";showRecettes(k);};
+
+/* ─────────────── CHAPELET+ ─────────────── */
+const CHK="ramlou_chapelet";
+const CH=Object.assign({n:0,max:33,lib:"",son:true,vib:true},LS.get(CHK,{}));
+state.chapCount=CH.n;state.chapMax=CH.max;
+const chSave=()=>{CH.n=state.chapCount;CH.max=state.chapMax;LS.set(CHK,CH);};
+let AC=null;
+function bip(f,d){if(!CH.son)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch{}}
+function vib(p){if(!CH.vib)return;try{navigator.vibrate&&navigator.vibrate(p);}catch{}}
+window.setChapMax=function(n){state.chapMax=n;state.chapCount=0;chSave();renderChapelet();};
+window.chapTap=function(){
+  if(state.chapCount>=state.chapMax){bip(440,.15);vib(40);return;}
+  state.chapCount++;chSave();renderChapelet();
+  if(state.chapCount===state.chapMax){bip(1320,.35);vib([100,50,100,50,100]);const m=$id("chapMsg");if(m)m.textContent=`${state.chapMax} ✓ — tour terminé`;}
+  else if(state.chapCount%33===0){bip(1180,.18);vib(120);}
+  else{bip(1760,.03);vib(10);}
+};
+let chArm=false;
+window.chapReset=function(){
+  const m=$id("chapMsg");
+  if(!chArm&&state.chapCount>0){chArm=true;if(m)m.textContent="Touchez encore « Réinitialiser » pour remettre à zéro";setTimeout(()=>{chArm=false;if(m&&/encore/.test(m.textContent))m.textContent="";},3000);return;}
+  chArm=false;state.chapCount=0;chSave();renderChapelet();if(m)m.textContent="";bip(660,.12);vib(60);
+};
+window.chapUndo=function(){if(state.chapCount>0){state.chapCount--;chSave();renderChapelet();}};
+window.chapOpt=function(k,v){CH[k]=v;LS.set(CHK,CH);};
+const _rc=window.renderChapelet;
+window.renderChapelet=function(){
+  _rc();
+  const lib=$id("chapLib");if(lib&&document.activeElement!==lib)lib.value=CH.lib||"";
+  const s=$id("chapSon"),v=$id("chapVib");if(s)s.checked=!!CH.son;if(v)v.checked=!!CH.vib;
+};
+try{renderChapelet();}catch{}
+
+/* ─────────────── MATCH DE FOOTBALL ───────────────
+   Méthode « Lecture du match » :
+   un seul thème tracé pour le match ; M1, M13, M14 = équipe A (domicile),
+   M7, M15, M10 = équipe B ; chaque figure est renforcée si sa planète
+   gouverne le jour ou l'heure planétaire du tracé. */
+const FAV={"2121":2,"2211":2,"1222":2,"2111":2,"2212":1,"1122":1,"1211":1,"2112":1,"1111":0,"2222":0,"1121":0,"1112":-1,"2122":-1,"1212":-2,"2221":-2,"1221":-2};
+const PL={"1111":["Lune"],"2222":["Lune"],"2112":["Mercure"],"1221":["Saturne"],"2211":["Soleil"],"1122":["Soleil"],"2121":["Jupiter"],"1212":["Vénus"],"1222":["Jupiter"],"2221":["Saturne"],"1211":["Vénus"],"1121":["Mars"],"2212":["Mercure"],"2122":["Mars"],"2111":["Jupiter","Vénus"],"1112":["Mars","Saturne"]};
+const CHAL=["Saturne","Jupiter","Mars","Soleil","Vénus","Mercure","Lune"];
+const DAYR=["Soleil","Lune","Mars","Mercure","Jupiter","Vénus","Saturne"];
+const CITIES=[["Dakar",14.69,-17.45],["Thiès",14.79,-16.93],["Saint-Louis",16.03,-16.49],["Touba",14.85,-15.88],["Ziguinchor",12.58,-16.27],["Kaolack",14.15,-16.07],["Bamako",12.64,-8.0],["Abidjan",5.36,-4.01],["Conakry",9.64,-13.58],["Nouakchott",18.08,-15.98],["Banjul",13.45,-16.58],["Douala",4.05,9.77],["Paris",48.857,2.352],["Lyon",45.76,4.84],["Marseille",43.30,5.37],["Bruxelles",50.85,4.35],["Montréal",45.50,-73.57],["Toronto",43.65,-79.38],["New York",40.71,-74.01]];
+function sun(date,lat,lon,rise){
+  const y=date.getFullYear(),mo=date.getMonth(),d=date.getDate();
+  const N=Math.floor((Date.UTC(y,mo,d)-Date.UTC(y,0,0))/864e5),lh=lon/15,t=N+((rise?6:18)-lh)/24,R=Math.PI/180;
+  const M=0.9856*t-3.289;let L=(M+1.916*Math.sin(M*R)+0.02*Math.sin(2*M*R)+282.634)%360;if(L<0)L+=360;
+  let RA=(Math.atan(0.91764*Math.tan(L*R))/R+360)%360;RA+=Math.floor(L/90)*90-Math.floor(RA/90)*90;RA/=15;
+  const sd=0.39782*Math.sin(L*R),cd=Math.cos(Math.asin(sd)),ch=(Math.cos(90.833*R)-sd*Math.sin(lat*R))/(cd*Math.cos(lat*R));
+  let H=rise?360-Math.acos(ch)/R:Math.acos(ch)/R;H/=15;let UT=(H+RA-0.06571*t-6.622-lh)%24;if(UT<0)UT+=24;
+  return new Date(Date.UTC(y,mo,d)+UT*36e5);
+}
+function planetaire(dt,lat,lon){
+  const day0=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());let rise=sun(day0,lat,lon,true),base=day0;
+  if(dt<rise){base=new Date(day0.getTime()-864e5);rise=sun(base,lat,lon,true);}
+  const st=sun(base,lat,lon,false),nxt=sun(new Date(base.getTime()+864e5),lat,lon,true);
+  const jour=DAYR[base.getDay()];let idx,deb,h;
+  if(dt<st){h=(st-rise)/12;idx=Math.floor((dt-rise)/h);deb=new Date(rise.getTime()+idx*h);}
+  else{h=(nxt-st)/12;const k=Math.floor((dt-st)/h);idx=12+k;deb=new Date(st.getTime()+k*h);}
+  return{jour,heure:CHAL[(CHAL.indexOf(jour)+idx)%7],deb,fin:new Date(deb.getTime()+h)};
+}
+function lectureMatch(th,dt,ville){
+  const P=planetaire(dt,ville[1],ville[2]);
+  const pl=c=>(PL[c]||[]).filter(x=>!(P.jour==="Soleil"&&x==="Soleil"));
+  const amp=k=>{const c=th[k-1],b=FAV[c],aj=pl(c).indexOf(P.jour)>=0?1:0,ah=pl(c).indexOf(P.heure)>=0?1:0;return b?b*(1+3*aj+ah):3*aj+ah;};
+  const bon=k=>{const c=th[k-1],aj=pl(c).indexOf(P.jour)>=0?1:0,ah=pl(c).indexOf(P.heure)>=0?1:0;return FAV[c]+2*aj+ah;};
+  const A=[1,13,14],B=[7,15,10];
+  const sa=A.reduce((s,k)=>s+amp(k),0),sb=B.reduce((s,k)=>s+amp(k),0),S=sa-sb;
+  const tem=FAV[th[13]]>=FAV[th[12]]?"A":"B",cote=S>=0?"A":"B";
+  const sec=(S!==0&&Math.abs(S)>=3&&cote===tem)?cote:null;
+  const SA=bon(1)+bon(10)+bon(3)-(bon(7)+bon(5)+bon(13)+bon(14)+bon(2));
+  const buts=v=>v<=-1?0:v===0?1:v<=2?2:3;
+  let ga=buts(bon(1)),gb=buts(bon(7));const gag=S>0?"A":S<0?"B":"N";const mt=[SA>=-3?1:0,0];
+  if(gag==="N"){ga=gb=Math.max(Math.min(ga,gb),mt[0]);}
+  if(gag==="A"&&ga<=gb)ga=gb+1;
+  if(gag==="B"&&gb<=ga)gb=ga+1;
+  ga=Math.max(ga,mt[0]);if(gag==="B"&&gb<=ga)gb=ga+1;
+  return{P,A,B,amp,S,sa,sb,tem,cote,sec,SA,gag,mt,fin:[ga,gb]};
+}
+window.R16={lectureMatch,planetaire,sun,numOfHouse:window.numOfHouse,RS_SAC,RS_REC,RS_SEC,RS_JOURS};
+
+const MK="ramlou_matchs";
+const matchDB=()=>LS.get(MK,[]);
+const matchSave=db=>LS.set(MK,db);
+const hhmm=d=>`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+function villeIdx(){let v=LS.get("ramlou_ville",null);if(v==null){const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"";}catch{return"";}})();v=/Toronto/.test(tz)?17:/Montreal/.test(tz)?16:/Paris/.test(tz)?12:/Bamako/.test(tz)?6:/Abidjan/.test(tz)?7:0;}return Math.min(Math.max(+v||0,0),CITIES.length-1);}
+
+window.startMatch=function(){
+  const m=state.matchDraft||{a:"",b:""};
+  $id("matchRoot").innerHTML=`
+    <div class="card"><span class="eyebrow">⚽ Nouveau match</span>
+      <p style="font-size:12.5px;color:var(--text2);margin:6px 0 10px">On trace <b>un seul thème</b> pour le match, au moment de la consultation. M1, M13 et M14 parlent pour l'équipe à domicile ; M7, M15 et M10 pour l'équipe à l'extérieur.</p>
+      <label class="field-label">Équipe A (domicile)</label><input type="text" id="mA" value="${escHTML(m.a)}" placeholder="ex. Sénégal"/>
+      <label class="field-label" style="margin-top:8px">Équipe B (extérieur)</label><input type="text" id="mB" value="${escHTML(m.b)}" placeholder="ex. Maroc"/>
+      <label class="field-label" style="margin-top:8px">Ville où vous tracez (heures planétaires)</label>
+      <select id="mVille" style="width:100%;padding:10px;border-radius:10px;background:var(--bg2,#151515);color:var(--text);border:1px solid rgba(244,169,66,.3)">${CITIES.map((c,i)=>`<option value="${i}" ${i===villeIdx()?"selected":""}>${c[0]}</option>`).join("")}</select>
+      <div class="btn-row" style="margin-top:12px"><button class="btn btn-primary" onclick="matchGo('trace')">✦ Tracer le thème du match</button></div>
+      <div class="btn-row"><button class="btn btn-secondary" onclick="matchGo('manual')">⌨ Entrer un thème déjà tracé</button></div>
+    </div>
+    ${state.chart?`<div class="card" style="padding:10px"><button class="btn btn-ghost" onclick="matchGo('current')">Utiliser le thème affiché (${escHTML(state.title||"sans titre")})</button></div>`:""}
+    <div class="card" style="padding:10px"><button class="btn btn-secondary" onclick="showMatchHistory()">📊 Historique des matchs et taux de réussite</button></div>`;
+  showPage("match");
+};
+window.matchGo=function(how){
+  const a=$id("mA").value.trim()||"Équipe A",b=$id("mB").value.trim()||"Équipe B";
+  LS.set("ramlou_ville",+$id("mVille").value);
+  state.matchDraft={a,b};
+  if(how==="current"&&state.chart){state.match={a,b,themeId:state.currentId};showMatchReading();return;}
+  state.pendingMatch={a,b};
+  if(how==="manual")goManual();else startTracing();
+  setTimeout(()=>{const t=$id("themeTitle");if(t)t.value=`${a} – ${b}`;},50);
+};
+const _fin=window.finalizeTheme;
+window.finalizeTheme=function(mothers,title){
+  const pm=state.pendingMatch;state.pendingMatch=null;
+  _fin(mothers,title);
+  if(pm){state.match={a:pm.a,b:pm.b,themeId:state.currentId};
+    state.history=state.history.map(h=>h.id===state.currentId?{...h,match:{a:pm.a,b:pm.b}}:h);saveHistory(state.history);}
+  else state.match=null;
+};
+
+window.showMatchReading=function(){
+  if(!state.chart)return;
+  const hist=state.history.find(h=>h.id===state.currentId);
+  const m=state.match||(hist&&hist.match)||{a:"Équipe A",b:"Équipe B"};
+  state.match={a:m.a,b:m.b,themeId:state.currentId};
+  const th=state.chart.map(e=>e.code);
+  const dt=new Date(state.timestamp||Date.now());
+  const vi=villeIdx(),r=lectureMatch(th,dt,CITIES[vi]);
+  const nA=escHTML(m.a),nB=escHTML(m.b),nom=s=>s==="A"?nA:nB;
+  const conseil=r.sec?`Victoire de ${nom(r.sec)}`:`${r.S===0?nA:nom(r.cote)} ou nul`;
+  const pred={gag:r.gag,fin:r.fin,mt:r.mt,conseil:r.sec?("V"+r.sec):(r.S===0?"A":r.cote)+"N",S:r.S};
+  const db=matchDB();let e=db.find(x=>x.id===state.currentId);
+  if(!e){e={id:state.currentId,date:dt.toISOString(),a:m.a,b:m.b,ville:CITIES[vi][0],pred,reel:null};db.unshift(e);}
+  else{e.a=m.a;e.b=m.b;e.pred=pred;e.ville=CITIES[vi][0];}
+  matchSave(db.slice(0,300));
+  const row=(k,eq)=>{const c=th[k-1],v=r.amp(k);return`<tr><td style="padding:5px 4px">M${k} · ${eq} · ${escHTML(fnm(c))}</td><td style="text-align:right;font-weight:700;color:${v>0?"#7dcf96":v<0?"#e08080":"var(--text2)"}">${v>0?"+":""}${v}</td></tr>`;};
+  const big=(t,gold)=>`<div style="margin:8px 0;padding:11px;border-radius:12px;text-align:center;font-weight:700;font-size:15px;${gold?"background:var(--gold);color:#1a0e00":"background:rgba(244,169,66,.12);border:1px solid var(--gold);color:var(--gold2)"}">${t}</div>`;
+  const tbl=rows=>`<table style="width:100%;border-collapse:collapse;font-size:13px;color:var(--text)">${rows}</table>`;
+  $id("matchRoot").innerHTML=`
+   <div class="card"><span class="eyebrow">⚽ Lecture du match</span>
+    <div style="font-size:16px;color:var(--gold2);margin:6px 0 2px"><b>${nA}</b> (dom.) – <b>${nB}</b> (ext.)</div>
+    <div style="font-size:11.5px;color:var(--text3)">Tracé le ${dt.toLocaleDateString("fr-FR")} à ${hhmm(dt)} · ${CITIES[vi][0]} · jour de ${r.P.jour}, heure de ${r.P.heure}</div>
+    <select style="margin-top:8px;width:100%;padding:8px;border-radius:10px;background:var(--bg2,#151515);color:var(--text);border:1px solid rgba(244,169,66,.3)" onchange="R16LS.set('ramlou_ville',+this.value);showMatchReading()">${CITIES.map((c,i)=>`<option value="${i}" ${i===vi?"selected":""}>${c[0]}</option>`).join("")}</select>
+   </div>
+   <div class="card"><span class="eyebrow">Résultat</span>
+    ${tbl(`<tr><td style="padding:5px 4px">Gagnant</td><td style="text-align:right;font-weight:700">${r.gag==="N"?"Match nul":nom(r.gag)}</td></tr>
+     <tr><td style="padding:5px 4px">Score 1re mi-temps</td><td style="text-align:right;font-weight:700">${r.mt[0]} - ${r.mt[1]}</td></tr>
+     <tr><td style="padding:5px 4px">Score final</td><td style="text-align:right;font-weight:700">${r.fin[0]} - ${r.fin[1]}</td></tr>
+     <tr><td style="padding:5px 4px">Conseil</td><td style="text-align:right;font-weight:700">${conseil}</td></tr>`)}
+   </div>
+   <div class="card"><span class="eyebrow">Match entier</span>
+    ${big(r.S===0?`Match nul : ${nA} ou nul`:`${nom(r.cote)} ou nul`)}
+    ${r.sec?big(`Vainqueur : ${nom(r.sec)}`,true):`<p style="font-size:12px;color:var(--text2)">Pas de vainqueur annoncé : les témoins ${r.cote===r.tem?"confirment, mais l'écart est faible.":"penchent pour l'autre équipe."}</p>`}
+    ${tbl(row(1,nA)+row(13,"témoin")+row(14,"témoin")+row(7,nB)+row(15,"juge")+row(10,"victoire")+`<tr><td style="padding:6px 4px"><b>Total ${nA} − ${nB}</b></td><td style="text-align:right;font-weight:700;color:var(--gold2)">${r.S>0?"+":""}${r.S}</td></tr>`)}
+   </div>
+   <div class="card"><span class="eyebrow">1re mi-temps</span>
+    ${big(r.SA>=-3?`${nA} marque en 1re mi-temps`:`${nA} ne marque pas en 1re mi-temps`)}
+    <p style="font-size:12px;color:var(--text2)">${nB} : pas de but annoncé en 1re mi-temps.</p>
+   </div>
+   ${matchResultForm(e)}
+   <p style="font-size:11px;color:var(--text3);margin:4px 4px 10px">Lecture traditionnelle, sans garantie de résultat. Ne misez jamais plus que ce que vous pouvez perdre.</p>
+   <div class="btn-row"><button class="btn btn-ghost" onclick="showPage('result')">← Thème</button><button class="btn btn-secondary" onclick="showMatchHistory()">📊 Historique</button></div>`;
+  showPage("match");
+};
+function matchResultForm(e){
+  const r=e.reel||{};
+  return`<div class="card"><span class="eyebrow">Résultat réel (après le match)</span>
+    <p style="font-size:12px;color:var(--text2);margin:4px 0 8px">Entrez le vrai score pour suivre le taux de réussite.</p>
+    <div style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text)">
+      <span style="flex:1">${escHTML(e.a)}</span><input type="number" min="0" max="20" id="rA" value="${r.a??""}" style="width:64px;text-align:center"/>
+      <span>–</span><input type="number" min="0" max="20" id="rB" value="${r.b??""}" style="width:64px;text-align:center"/><span style="flex:1;text-align:right">${escHTML(e.b)}</span></div>
+    <div class="btn-row" style="margin-top:10px"><button class="btn btn-primary" onclick="saveMatchResult('${e.id}')">Enregistrer le résultat</button></div></div>`;
+}
+window.saveMatchResult=function(id){
+  const a=parseInt($id("rA").value,10),b=parseInt($id("rB").value,10);
+  if(isNaN(a)||isNaN(b)){[$id("rA"),$id("rB")].forEach(x=>{if(x&&x.value==="")x.style.borderColor="#e08080";});(isNaN(a)?$id("rA"):$id("rB")).focus();return;}
+  const db=matchDB(),e=db.find(x=>x.id===id);if(!e)return;
+  e.reel={a,b};matchSave(db);
+  if(typeof toast==="function")toast("Résultat enregistré");
+  showMatchHistory();
+};
+function judge(e){
+  if(!e.reel)return null;
+  const rw=e.reel.a>e.reel.b?"A":e.reel.a<e.reel.b?"B":"N";
+  const c=e.pred.conseil;
+  const conseilOk=c[0]==="V"?rw===c[1]:(rw===c[0]||rw==="N");
+  return{vainq:e.pred.gag===rw,exact:e.pred.fin[0]===e.reel.a&&e.pred.fin[1]===e.reel.b,conseil:conseilOk};
+}
+window.matchStats=function(db){
+  db=db||matchDB();const j=db.map(judge).filter(Boolean),n=j.length;
+  const pct=k=>n?Math.round(100*j.filter(x=>x[k]).length/n):null;
+  return{total:db.length,juges:n,vainq:pct("vainq"),exact:pct("exact"),conseil:pct("conseil")};
+};
+window.showMatchHistory=function(){
+  const db=matchDB(),s=matchStats(db),f=x=>x==null?"—":x+" %";
+  const tile=(l,v)=>`<div style="flex:1;min-width:120px;padding:10px;border-radius:12px;border:1px solid rgba(244,169,66,.25);background:rgba(244,169,66,.05);text-align:center"><div style="font-size:20px;color:var(--gold2);font-weight:700">${v}</div><div style="font-size:11px;color:var(--text2)">${l}</div></div>`;
+  let h=`<div class="card"><span class="eyebrow">📊 Tableau de bord</span>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${tile("Matchs enregistrés",s.total)}${tile("Matchs jugés",s.juges)}${tile("Vainqueurs justes",f(s.vainq))}${tile("Conseils justes",f(s.conseil))}${tile("Scores exacts",f(s.exact))}</div></div>`;
+  h+=`<div class="card"><span class="eyebrow">Derniers matchs</span>`+(db.length?db.map(e=>{const j=judge(e),d=new Date(e.date);
+    const pr=`${e.pred.fin[0]}-${e.pred.fin[1]}`,re=e.reel?`${e.reel.a}-${e.reel.b}`:"en attente";
+    const ic=j?`${j.vainq?"✔":"✘"} vainqueur · ${j.exact?"✔":"✘"} score`:"";
+    return`<div style="padding:8px 2px;border-bottom:1px solid rgba(244,169,66,.15);font-size:12.5px;color:var(--text)">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${escHTML(e.a)} – ${escHTML(e.b)}</b><span style="color:var(--text3)">${d.toLocaleDateString("fr-FR")}</span></div>
+      <div style="color:var(--text2)">Prévu : ${pr} · Réel : ${re} ${ic?`· <span style="color:${j.vainq?"#7dcf96":"#e08080"}">${ic}</span>`:""}</div>
+      <div style="display:flex;gap:6px;margin-top:5px"><button class="btn btn-sm btn-secondary" style="width:auto" onclick="openMatch('${e.id}')">Ouvrir / résultat</button><button class="btn btn-sm btn-ghost" style="width:auto" onclick="delMatch('${e.id}')">Retirer</button></div></div>`;}).join(""):`<p style="font-size:12.5px;color:var(--text2)">Aucun match pour l'instant.</p>`)+`</div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="startMatch()">⚽ Nouveau match</button></div>`;
+  $id("matchRoot").innerHTML=h;showPage("match");
+};
+window.openMatch=function(id){
+  const hist=state.history.find(h=>h.id===id);
+  if(hist){state.mothers=hist.mothers;state.chart=buildChart(hist.mothers);state.year=1;state.title=hist.title;state.timestamp=hist.timestamp;state.currentId=hist.id;state.notes=hist.notes||"";
+    const e=matchDB().find(x=>x.id===id);state.match={a:e?.a||hist.match?.a||"Équipe A",b:e?.b||hist.match?.b||"Équipe B",themeId:id};renderResult();showMatchReading();return;}
+  const e=matchDB().find(x=>x.id===id);if(!e)return;
+  $id("matchRoot").innerHTML=`<div class="card"><span class="eyebrow">${escHTML(e.a)} – ${escHTML(e.b)}</span><p style="font-size:12.5px;color:var(--text2)">Le thème de ce match n'est plus dans le Cahier (seuls les 10 derniers thèmes sont gardés). Prévu : ${e.pred.fin[0]}-${e.pred.fin[1]}.</p></div>${matchResultForm(e)}<div class="btn-row"><button class="btn btn-ghost" onclick="showMatchHistory()">← Historique</button></div>`;
+  showPage("match");
+};
+window.delMatch=function(id){matchSave(matchDB().filter(x=>x.id!==id));showMatchHistory();};
+})();
+
+</script>
+<script>
+/* ════════════════════════════════════════════════════════════════
+   RAMLOU v1.7 — Apprendre la géomancie · Langues (français / wolof / arabe)
+════════════════════════════════════════════════════════════════ */
+(function(){
+const $id=id=>document.getElementById(id);
+const E=s=>escHTML(s);
+const ELEM=["Feu","Air","Eau","Terre"];
+const ELDESC={Feu:"l'élan, la volonté, l'énergie",Air:"la pensée, la parole, les échanges",Eau:"les émotions, l'affectif, l'intuition",Terre:"le concret, le corps, les biens matériels"};
+const ORDER=["1121","1222","2111","2212","1111","1212","2122","2221","1122","1221","2112","2211","1112","1211","2121","2222"];
+
+/* ─────────────── APPRENDRE ─────────────── */
+const QK="ramlou_quiz";
+const QS=Object.assign({ok:0,tot:0,best:0},R16LS.get(QK,{}));
+let qz=null;
+function sec(t,body,open){return`<details class="card" ${open?"open":""} style="padding:12px 14px"><summary style="cursor:pointer;font-size:14.5px;color:var(--gold2);font-weight:600">${t}</summary><div style="font-size:13px;line-height:1.55;color:var(--text);margin-top:10px">${body}</div></details>`;}
+function mini(chart,ids){return`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">${ids.map(k=>{const e=chart.find(x=>x.houseId===k);return`<div style="text-align:center;font-size:10.5px;color:var(--text2);min-width:52px"><b style="color:var(--gold2)">M${k}</b><div style="margin:4px 0">${dotsHTML(e.code,"sm")}</div>${E(e.figure.name)}</div>`;}).join("")}</div>`;}
+function addPair(){
+  const a=$id("lAddA").value,b=$id("lAddB").value,r=addCodes(a,b);
+  $id("lAddRes").innerHTML=`<div style="display:flex;align-items:center;gap:12px;margin-top:8px;font-size:13px">${dotsHTML(a,"md")}<b>+</b>${dotsHTML(b,"md")}<b>=</b>${dotsHTML(r,"md")}<b style="color:var(--gold2)">${E(figByCode(r).name)}</b></div>`;
+}
+function quizNew(){
+  const kinds=["nom","points","maison"];const kind=kinds[Math.floor(Math.random()*3)];
+  if(kind==="maison"){const h=HOUSES[Math.floor(Math.random()*16)];const others=HOUSES.filter(x=>x.id!==h.id).sort(()=>Math.random()-.5).slice(0,3);
+    qz={kind,ans:h.id,opts:[h,...others].sort(()=>Math.random()-.5).map(x=>({v:x.id,l:`Maison ${x.id}`})),q:`Quelle maison parle de : <i>${E(h.domain.split(",").slice(0,3).join(","))}</i> ?`,done:false};}
+  else{const f=ORDER[Math.floor(Math.random()*16)];const others=ORDER.filter(x=>x!==f).sort(()=>Math.random()-.5).slice(0,3);const opts=[f,...others].sort(()=>Math.random()-.5);
+    qz=kind==="nom"?{kind,ans:f,opts:opts.map(c=>({v:c,l:E(figByCode(c).name)})),q:`Quelle est cette figure ?<div style="text-align:center;margin:10px 0">${dotsHTML(f,"lg")}</div>`,done:false}
+      :{kind,ans:f,opts:opts.map(c=>({v:c,l:dotsHTML(c,"sm")})),q:`Quels sont les points de <b>${E(figByCode(f).name)}</b> ?`,done:false};}
+  quizRender();
+}
+function quizRender(pick){
+  const box=$id("lQuiz");if(!box||!qz)return;
+  box.innerHTML=`<p style="margin-bottom:8px">${qz.q}</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${qz.opts.map(o=>{let st="border:1px solid rgba(244,169,66,.3);background:rgba(244,169,66,.05)";
+    if(qz.done&&String(o.v)===String(qz.ans))st="border:1px solid #7dcf96;background:rgba(125,207,150,.18)";
+    else if(qz.done&&String(o.v)===String(pick))st="border:1px solid #e08080;background:rgba(224,128,128,.18)";
+    return`<button onclick="__lqPick('${o.v}')" style="padding:10px;border-radius:10px;color:var(--text);font-size:13px;display:flex;justify-content:center;align-items:center;min-height:44px;${st}">${o.l}</button>`;}).join("")}</div>
+    <p style="margin-top:10px"><b>Score : ${QS.ok} / ${QS.tot}</b> <small style="color:var(--text3)">· meilleure série : ${QS.best}</small></p>
+    ${qz.done?`<button class="btn btn-primary" onclick="__lqNext()">Question suivante</button>`:""}`;
+}
+let streak=0;
+window.__lqPick=v=>{if(!qz||qz.done)return;qz.done=true;QS.tot++;if(String(v)===String(qz.ans)){QS.ok++;streak++;QS.best=Math.max(QS.best,streak);}else streak=0;R16LS.set(QK,QS);quizRender(v);};
+window.__lqNext=quizNew;
+window.__lqReset=()=>{QS.ok=0;QS.tot=0;streak=0;R16LS.set(QK,QS);quizRender();};
+
+window.showApprendre=function(){
+  const ex=buildChart(["1112","2222","2111","2212"]);
+  const opt=ORDER.map(c=>`<option value="${c}">${E(figByCode(c).name)}</option>`).join("");
+  const vcol=v=>v==="favorable"?"#7dcf96":v==="difficile"?"#e08080":"var(--gold)";
+  const s1=`<p>La géomancie (le <i>raml</i>, « le sable ») lit l'avenir à partir de <b>16 figures</b>. Chaque figure a <b>4 lignes</b> et chaque ligne porte <b>1 ou 2 points</b> : 2 × 2 × 2 × 2 = 16 figures possibles.</p>
+    <p>Du haut vers le bas, les lignes correspondent aux 4 éléments :</p><ul style="margin:6px 0 8px 18px">${ELEM.map(e=>`<li><b>${e}</b> : ${ELDESC[e]}</li>`).join("")}</ul>
+    <p><b>Le tracé.</b> On trace au hasard, sans compter, 4 rangées de petits traits dans le sable (ou sur le papier). On compte ensuite chaque rangée : un nombre <b>impair</b> donne 1 point, un nombre <b>pair</b> donne 2 points. Les 4 rangées donnent une figure : une <b>Mère</b>. On recommence 4 fois pour avoir M1 à M4.</p>
+    <p>Tout le reste du thème se calcule à partir de ces 4 Mères. La figure qui tombe en <b>maison 1</b> dirige le thème.</p>`;
+  const s2=`<p>Les 16 figures, avec leur nature :</p>`+ORDER.map(c=>{const f=figByCode(c);return`<div style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(244,169,66,.12)"><div style="flex:0 0 auto">${dotsHTML(c,"md")}</div><div><b style="color:var(--gold2)">${E(f.name)}</b> <small style="color:${vcol(f.valence)}">· ${E(f.valence||"")}</small><div style="color:var(--text2);font-size:12.5px">${E(f.essence||"")}</div></div></div>`;}).join("");
+  const s3=`<p>Un thème compte <b>16 maisons</b>. Chaque maison parle d'un domaine de la vie ; la figure qui y tombe en dit l'état.</p>`+HOUSES.map(h=>`<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid rgba(244,169,66,.12)"><b style="flex:0 0 40px;color:var(--gold2)">M${h.id}</b><div><b>${E(h.title)}</b> <small style="color:var(--text3)">· ${E(h.element)}, ${E(h.dyn)}</small><div style="color:var(--text2);font-size:12.5px">${E(h.domain)}</div></div></div>`).join("")+`<p style="margin-top:8px"><b>Nature des maisons.</b> <i>Mobile</i> : tout y change vite. <i>Fixe</i> : ce qui y arrive dure. <i>Commune</i> : entre les deux.</p>`;
+  const s4=`<ol style="margin-left:18px">
+    <li><b>Mères (M1 à M4)</b> : elles viennent du tracé.</li>
+    <li><b>Filles (M5 à M8)</b> : on lit les Mères en travers. La 1re ligne de M1, M2, M3 et M4 donne M5 ; la 2e ligne donne M6 ; la 3e donne M7 ; la 4e donne M8.</li>
+    <li><b>Nièces (M9 à M12)</b> : M9 = M1 + M2, M10 = M3 + M4, M11 = M5 + M6, M12 = M7 + M8.</li>
+    <li><b>Témoins</b> : M13 = M9 + M10 et M14 = M11 + M12.</li>
+    <li><b>Juge</b> : M15 = M13 + M14.</li>
+    <li><b>Réconciliateur</b> : M16 = M15 + M1.</li></ol>
+    <p style="margin-top:6px"><b>Additionner deux figures</b>, ligne par ligne : deux lignes pareilles (1 + 1 ou 2 + 2) donnent <b>2 points</b> ; deux lignes différentes (1 + 2) donnent <b>1 point</b>.</p>
+    <p style="margin-top:6px"><b>Exemple</b> avec les Mères ${["1112","2222","2111","2212"].map(c=>E(figByCode(c).name)).join(", ")} :</p>
+    ${mini(ex,[4,3,2,1])}${mini(ex,[8,7,6,5])}${mini(ex,[12,11,10,9])}${mini(ex,[14,13,15,16])}
+    <p>Dans Ramlou, ce calcul se fait tout seul dès que les 4 Mères sont tracées.</p>`;
+  const s5=`<ol style="margin-left:18px">
+    <li><b>Pose ta question</b> clairement avant de tracer (c'est l'intitulé du thème).</li>
+    <li><b>Regarde M1</b> : sa figure dirige le thème. Le bouton « Numérotation » renumérote les maisons à partir d'elle.</li>
+    <li><b>Lis les maisons de ta question</b> : M2 pour l'argent, M7 pour le mariage, M10 pour le travail, M6 pour la maladie, M9 pour le voyage…</li>
+    <li><b>Pèse chaque figure</b> : favorable ou difficile, son élément, et la nature de la maison.</li>
+    <li><b>Regarde le présent et l'avenir</b> : M13 (maintenant) et M14 (ce qui vient).</li>
+    <li><b>Conclus avec le Juge (M15)</b>, puis confirme avec M16.</li>
+    <li><b>Repère les figures répétées</b> : elles insistent sur un même registre.</li>
+    <li><b>Vérifie le tirage</b> (bouton ✅) et regarde la sadaka conseillée.</li></ol>`;
+  const s6=`<p><b>Additionneur</b> : choisis deux figures et vois leur somme.</p>
+    <div style="display:flex;gap:8px;margin-top:6px"><select id="lAddA" onchange="__lAdd()" style="flex:1;padding:8px;border-radius:10px;background:var(--bg2,#151515);color:var(--text);border:1px solid rgba(244,169,66,.3)">${opt}</select><select id="lAddB" onchange="__lAdd()" style="flex:1;padding:8px;border-radius:10px;background:var(--bg2,#151515);color:var(--text);border:1px solid rgba(244,169,66,.3)">${opt}</select></div>
+    <div id="lAddRes"></div>
+    <p style="margin-top:16px"><b>Quiz</b> : reconnais les figures, leurs points et les maisons. <button class="btn btn-sm btn-ghost" style="width:auto;display:inline-block" onclick="__lqReset()">Remettre le score à zéro</button></p>
+    <div id="lQuiz" style="margin-top:8px"></div>`;
+  $id("apprendreRoot").innerHTML=sec("1 · Les bases",s1,true)+sec("2 · Les 16 figures",s2)+sec("3 · Les 16 maisons",s3)+sec("4 · Construire un thème",s4)+sec("5 · Lire un thème",s5)+sec("6 · S'entraîner",s6,true);
+  $id("lAddB").value="2222";addPair();quizNew();
+  showPage("apprendre");
+};
+window.__lAdd=addPair;
+
+/* ─────────────── LANGUES ───────────────
+   Traduction de l'interface (menus, boutons, titres). Les textes longs
+   (lectures, livre, glossaire, cours) restent en français. */
+const D={
+"Accueil":["Kër","الرئيسية"],"Tracer":["Rey","ارسم"],"Cahier":["Kayit","الدفتر"],"Chapelet":["Kurus","السبحة"],"Biblioth.":["Bibliyoték","المكتبة"],"Bibliothèque":["Bibliyoték","المكتبة"],
+"Tracer un nouveau thème":["Rey xaatim bu bees","ارسم طالعاً جديداً"],"Méthode traditionnelle ou instantanée":["Ni ñu ko daan def walla ci saa si","بالطريقة التقليدية أو الفورية"],
+"Entrer un thème déjà tracé":["Duggal xaatim bu ñu reyoon","أدخل طالعاً مرسوماً"],"Saisie manuelle des 4 mères":["Bind 4 ndey yi ak sa loxo","إدخال الأمهات الأربع يدوياً"],
+"Cahier du Géomancien":["Kayitu ramalkat bi","دفتر الرمّال"],"Historique de vos thèmes tracés":["Xaatim yi nga reyoon","سجل الطوالع المرسومة"],
+"Compteur de invocations":["Limu ziker yi","عدّاد الأذكار"],"Figures, maisons, références":["Nataal yi, kër yi, téere yi","الأشكال، البيوت، المراجع"],
+"Match de football":["Matchu futbal","مباراة كرة القدم"],"Lecture du match, historique et réussite":["Firi match bi, li weesu ak li dëgg","قراءة المباراة والسجل ونسبة النجاح"],
+"Recettes et secrets":["Sarax ak mbóot","الوصفات والأسرار"],"Sacrifices des figures, jours et heures":["Saraxu nataal yi, bés ak waxtu","قرابين الأشكال، الأيام والساعات"],
+"Apprendre la géomancie":["Jàng ramal","تعلّم علم الرمل"],"Cours, figures, maisons et quiz":["Jàngale, nataal, kër ak laaj","دروس، أشكال، بيوت واختبار"],
+"Thème dressé":["Xaatim bi","الطالع"],"Tracer un thème":["Rey xaatim","رسم طالع"],"Saisie manuelle":["Bind ak loxo","إدخال يدوي"],"Lecture complète":["Firi bu mat","القراءة الكاملة"],
+"Récapitulatif du thème":["Tënk xaatim bi","ملخص الطالع"],"Lecture complète des 16 maisons":["Firi 16 kër yi yépp","القراءة الكاملة للبيوت الستة عشر"],
+"Sacrifices (chance · protection · général)":["Sarax (wërsëg · aar · yépp)","القرابين (الحظ · الحماية · العام)"],"Vérification du tirage":["Seet ndax xaatim bi dëgg na","التحقق من صدق الطالع"],
+"Recettes et secrets pour ce thème":["Sarax ak mbóot ngir xaatim bii","الوصفات والأسرار لهذا الطالع"],"Lecture du match (football)":["Firi match bi (futbal)","قراءة المباراة (كرة القدم)"],
+"Sadaka du thème (maison par maison)":["Saraxu xaatim bi (kër ak kër)","صدقة الطالع (بيتاً بيتاً)"],"Interpréter avec l'IA (Claude / Gemini)":["Firi ko ak IA (Claude / Gemini)","التفسير بالذكاء الاصطناعي (Claude / Gemini)"],
+"Cachette (figure cachée)":["Nëbbu (nataal bu nëbbu)","المخبأ (الشكل الخفي)"],"Analyse approfondie du thème":["Saytu xaatim bi bu xóot","التحليل المعمّق للطالع"],
+"Exporter vers une IA (ChatGPT / WhatsApp)":["Yónnee ko ci IA (ChatGPT / WhatsApp)","التصدير إلى ذكاء اصطناعي (ChatGPT / WhatsApp)"],"Combinaisons des figures du tirage":["Boole nataal yi ci xaatim bi","تراكيب أشكال الطالع"],
+"Calculs du Livre (Damir, Bases d'Or, verdict)":["Waññ yi ci téere bi (Damir, Bases d'Or, àtte)","حسابات الكتاب (الضمير، الأسس الذهبية، الحكم)"],"Livre de géomancie":["Téereb ramal","كتاب علم الرمل"],
+"Notes personnelles":["Sa bind","ملاحظات شخصية"],"Partager / Copier":["Séddoo / Duppi","مشاركة / نسخ"],"Mères tracées":["Ndey yi ñu rey","الأمهات المرسومة"],
+"Figures répétées — amplification":["Nataal yi dellusi — yokk","الأشكال المتكررة — تضخيم"],"Lecture de droite à gauche · M1 à droite · M16 en bas à droite":["Jàng ko ndijoor jëm càmmoñ · M1 ci ndijoor · M16 ci suuf ci ndijoor","القراءة من اليمين إلى اليسار · M1 على اليمين · M16 في الأسفل يميناً"],
+"1ère année":["Atum 1","السنة الأولى"],"2ème année":["Atum 2","السنة الثانية"],"3ème année":["Atum 3","السنة الثالثة"],
+"Numérotation : activée (M1 dirige)":["Limu kër yi : ubbi na (M1 moo jiite)","الترقيم: مفعّل (M1 يقود)"],"Numérotation : désactivée":["Limu kër yi : tëj na","الترقيم: معطّل"],
+"Thème":["Xaatim","الطالع"],"Lecture du match":["Firi match bi","قراءة المباراة"],"Résultat":["Ndam","النتيجة"],"Gagnant":["Ki dóor","الفائز"],"Score 1re mi-temps":["Njëkk mi-temps","نتيجة الشوط الأول"],
+"Score final":["Mujjantal","النتيجة النهائية"],"Conseil":["Digle","نصيحة"],"Match entier":["Match bi yépp","المباراة كاملة"],"1re mi-temps":["Njëkk mi-temps","الشوط الأول"],
+"Résultat réel (après le match)":["Ndam bi am (ginnaaw match bi)","النتيجة الحقيقية (بعد المباراة)"],"Enregistrer le résultat":["Denc ndam li","حفظ النتيجة"],"Tableau de bord":["Tablo","لوحة المتابعة"],
+"Matchs enregistrés":["Match yi ñu denc","المباريات المسجلة"],"Matchs jugés":["Match yi ñu àtte","المباريات المقيَّمة"],"Vainqueurs justes":["Ki dóor bu dëgg","الفائزون الصحيحون"],
+"Conseils justes":["Digle yu dëgg","النصائح الصحيحة"],"Scores exacts":["Skoor yu mat","النتائج الدقيقة"],"Derniers matchs":["Match yi mujj","آخر المباريات"],"Nouveau match":["Match bu bees","مباراة جديدة"],
+"Historique des matchs et taux de réussite":["Match yi weesu ak li dëgg","سجل المباريات ونسبة النجاح"],"Tracer le thème du match":["Rey xaatimu match bi","ارسم طالع المباراة"],
+"Équipe A (domicile)":["Ekip A (ci kër)","الفريق أ (على أرضه)"],"Équipe B (extérieur)":["Ekip B (gan)","الفريق ب (الضيف)"],"Ville où vous tracez (heures planétaires)":["Dëkk bi ngay reye (waxtu biddiiw yi)","مدينة الرسم (الساعات الكوكبية)"],
+"Ouvrir / résultat":["Ubbi / ndam","فتح / النتيجة"],"Retirer":["Far","حذف"],"Historique":["Li weesu","السجل"],"Aucun match pour l'instant.":["Amul benn match leegi.","لا توجد مباريات بعد."],
+"Pour ce thème":["Ngir xaatim bii","لهذا الطالع"],"Sacrifices des figures":["Saraxu nataal yi","قرابين الأشكال"],"Recettes du livre":["Sarax yi ci téere bi","وصفات الكتاب"],"Secrets":["Mbóot yi","الأسرار"],
+"Jours et heures":["Bés ak waxtu","الأيام والساعات"],"Caractères":["Jikko yi","الطباع"],"Tous les sujets":["Mbir yépp","كل المواضيع"],"Offrande :":["Sarax :","القربان :"],"À donner à :":["Jox ko :","يُعطى لـ :"],"Quand :":["Kañ :","متى :"],"Sacrifice :":["Sarax :","القربان :"],
+"Configuration":["Jagleel","الإعدادات"],"Réinitialiser":["Delloo ko ci tus","إعادة الضبط"],"Annuler":["Neenal","تراجع"],"Son":["Coow","الصوت"],"Vibrer":["Yengal","الاهتزاز"],
+"1 · Les bases":["1 · Li ci njëlbéen","١ · الأساسيات"],"2 · Les 16 figures":["2 · 16 nataal yi","٢ · الأشكال الستة عشر"],"3 · Les 16 maisons":["3 · 16 kër yi","٣ · البيوت الستة عشر"],
+"4 · Construire un thème":["4 · Tabax xaatim","٤ · بناء الطالع"],"5 · Lire un thème":["5 · Jàng xaatim","٥ · قراءة الطالع"],"6 · S'entraîner":["6 · Tàggatu","٦ · التدريب"],
+"Question suivante":["Laaj bi ci topp","السؤال التالي"],"Langue":["Làkk","اللغة"]
+};
+const L=()=>SET.lang==="wo"?0:SET.lang==="ar"?1:-1;
+const ORIG=new WeakMap();
+const SKIP=new Set(["SCRIPT","STYLE","TEXTAREA","INPUT","SELECT","OPTION"]);
+function trNode(root){
+  const li=L();
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||SKIP.has(p.nodeName))return NodeFilter.FILTER_REJECT;if(p.closest&&p.closest("[data-notr]"))return NodeFilter.FILTER_REJECT;return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+  const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    let fr=ORIG.get(n);
+    if(fr===undefined||(n.nodeValue!==fr.tr&&n.nodeValue!==fr.fr)){fr={fr:n.nodeValue,tr:null};ORIG.set(n,fr);}
+    if(li<0){if(n.nodeValue!==fr.fr)n.nodeValue=fr.fr;return;}
+    const m=fr.fr.match(/^(\s*[^\p{L}\p{N}]*?\s*)(\S.*?)(\s*)$/su);if(!m)return;
+    const t=D[m[2]];if(!t)return;
+    const v=m[1]+t[li]+m[3];fr.tr=v;if(n.nodeValue!==v)n.nodeValue=v;
+  });
+}
+let busy=false,timer=null;
+function apply(){if(busy)return;busy=true;try{trNode(document.body);document.documentElement.lang=SET.lang||"fr";}catch(e){}busy=false;}
+new MutationObserver(()=>{if(busy)return;clearTimeout(timer);timer=setTimeout(apply,30);}).observe(document.body,{subtree:true,childList:true,characterData:true});
+window.setLang=function(l){SET.lang=l==="wo"||l==="ar"?l:"fr";saveSettings();apply();renderLangBar();};
+function renderLangBar(){
+  const b=$id("langBar");if(!b)return;
+  b.innerHTML=[["fr","Français"],["wo","Wolof"],["ar","العربية"]].map(([k,l])=>`<button onclick="setLang('${k}')" style="padding:6px 12px;border-radius:999px;font-size:12px;border:1px solid ${(SET.lang||"fr")===k?"var(--gold)":"rgba(244,169,66,.25)"};background:${(SET.lang||"fr")===k?"rgba(244,169,66,.18)":"transparent"};color:${(SET.lang||"fr")===k?"var(--gold2)":"var(--text2)"}">${l}</button>`).join("");
+}
+window.R17={D,trNode,apply};
+renderLangBar();apply();
+})();
+
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </body>
