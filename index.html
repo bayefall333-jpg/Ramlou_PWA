@@ -303,6 +303,10 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
           <div class="hb-icon">📚</div>
           <div class="hb-text"><h3>Bibliothèque</h3><p>Figures, maisons, références</p></div>
         </button>
+        <button class="home-btn" onclick="openAbout()">
+          <div class="hb-icon">ℹ</div>
+          <div class="hb-text"><h3>À propos de Ramlou</h3><p>Version, contenu et conseils d'utilisation</p></div>
+        </button>
       </div>
     </div>
 
@@ -484,7 +488,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
       <span class="eyebrow">Texte envoyé (modifiable)</span>
       <textarea id="exportTA" class="share-ta" rows="12" style="width:100%;-webkit-user-select:text;user-select:text"></textarea>
       <button class="btn btn-primary" style="margin-bottom:8px" onclick="exportShareAll()">📷 Partager image + texte</button>
-      <div class="exp-btns"><button class="btn btn-primary" onclick="exportChatGPT()">ChatGPT</button><button class="btn btn-primary" onclick="exportWhatsApp()">WhatsApp</button></div>
+      <div class="exp-btns"><button class="btn btn-primary" onclick="exportChatGPT()">ChatGPT</button><button class="btn btn-primary" onclick="exportWhatsApp()">WhatsApp · Meta IA</button></div>
       <button class="btn btn-secondary" style="margin-top:8px" onclick="copyExport(true)">Copier seulement le texte</button>
       <button class="btn btn-secondary" style="margin-top:8px" onclick="saveChartImage()">💾 Enregistrer l'image de la charte</button>
       <div class="exp-msg" id="exportMsg"></div>
@@ -528,6 +532,13 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
     <button class="set-opt" onclick="ttsStop()">⏹</button>
     <button class="set-opt" id="ttsRateBtn" onclick="ttsCycleRate()">1×</button>
     <span id="ttsProg" style="font-size:11px;color:var(--text2);min-width:44px;text-align:center"></span>
+  </div>
+
+  <div id="aboutModal" class="modal-overlay" style="display:none" onclick="closeModal('aboutModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-hdr"><span class="eyebrow">À propos</span><button class="close-btn" onclick="closeModal('aboutModal')">✕</button></div>
+      <div id="aboutContent"></div>
+    </div>
   </div>
 
   <div id="settingsModal" class="modal-overlay" style="display:none" onclick="closeModal('settingsModal')">
@@ -1301,7 +1312,7 @@ function renderSettings(){
      <div class="set-row"><label>Modèle Gemini</label>
        <input class="set-in" type="text" id="geminiModelIn" value="${escHTML(SET.geminiModel||"")}" onchange="SET.geminiModel=this.value.trim()||'gemini-2.5-flash';saveSettings()"/></div>`;
 }
-function openSettings(){renderSettings();document.getElementById("settingsModal").style.display="flex";}
+function openSettings(){renderSettings();try{const sc=document.getElementById("settingsContent");if(!document.getElementById("setAboutBtn"))sc.insertAdjacentHTML("beforeend",`<button id="setAboutBtn" class="btn btn-secondary" style="margin-top:12px" onclick="closeModal('settingsModal');openAbout()">ℹ À propos de Ramlou</button>`);}catch(e){}document.getElementById("settingsModal").style.display="flex";}
 applySettings();
 
 /* ════════════════════════════════════════════════════════════════
@@ -2449,15 +2460,54 @@ async function exportChatGPT(){
   if(url.length<=6000){exportMsg(imgCopied?"Ouverture de ChatGPT… image copiée : collez-la dans la conversation.":"Ouverture de ChatGPT… (image : bouton « Enregistrer l'image »)");openExt(url);}
   else{exportMsg(copied?"Texte trop long : copié, collez-le dans ChatGPT.":"Texte trop long : copiez-le puis collez-le dans ChatGPT.");openExt("https://chatgpt.com/");}
 }
+const META_AI_WA="13135550002"; /* numéro officiel de Meta IA sur WhatsApp */
 async function exportWhatsApp(){
   const text=document.getElementById("exportTA").value;
-  const sh=await shareChart(true);
-  if(sh==="shared"){exportMsg("Partagé : choisissez WhatsApp puis la conversation Meta IA.");return;}
-  if(sh==="cancel"){exportMsg("Partage annulé.");return;}
   const imgCopied=await copyChartImage();
-  if(!imgCopied)await copyExport(false);
-  exportMsg(imgCopied?"Ouverture de WhatsApp… image copiée : collez-la dans la conversation Meta IA.":"Ouverture de WhatsApp… (image : bouton « Enregistrer l'image »)");
-  openExt("https://wa.me/?text="+encodeURIComponent(text));
+  const base="https://wa.me/"+META_AI_WA;
+  const url=base+"?text="+encodeURIComponent(text);
+  if(url.length<=7000){
+    exportMsg(imgCopied?"Ouverture de Meta IA dans WhatsApp… Le texte est prêt : touchez Envoyer. L'image est copiée : collez-la ensuite si vous voulez.":"Ouverture de Meta IA dans WhatsApp… Le texte est prêt : touchez Envoyer.");
+    openExt(url);
+  }else{
+    const ok=await copyExport(false);
+    exportMsg(ok?"Texte trop long pour le lien : il est copié, collez-le dans la conversation Meta IA.":"Texte trop long : copiez-le puis collez-le dans la conversation Meta IA.");
+    openExt(base);
+  }
+}
+
+
+/* ═══ À PROPOS ═══ */
+const APP_VERSION="1.8.1";
+function openAbout(){
+  const nb=(typeof LIVRE!=="undefined")?LIVRE.length:0;
+  const li=a=>a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("");
+  document.getElementById("aboutContent").innerHTML=`
+   <div style="text-align:center;margin:4px 0 14px">
+     <div style="font-size:40px;color:var(--gold)">۞</div>
+     <div style="font-size:22px;color:var(--gold2);font-weight:bold">Ramlou</div>
+     <div style="font-size:12px;color:var(--text2)">Géomancie africaine · tradition sénégalaise</div>
+     <div style="font-size:12px;color:var(--text3);margin-top:4px">Version ${APP_VERSION} · ${location.protocol==="file:"?"application Android":"application web"}</div>
+   </div>
+   <span class="eyebrow">Ce que fait l'application</span>
+   <ul style="font-size:13px;line-height:1.5;padding-left:18px;margin:6px 0 12px">${li([
+     "Tracer un thème (méthode traditionnelle ou instantanée) ou saisir 4 mères",
+     "Lire les 16 maisons, la lecture complète et l'analyse approfondie",
+     "Lexique Latourou : lecture de chaque signe dans chaque maison, sacrifices, portraits, véracité et chaklas",
+     "Sadaka du résultat, vérification du tirage, 2e et 3e année",
+     "Interprétation par IA (Claude ou Gemini, avec votre propre clé)",
+     "Export vers ChatGPT ou vers Meta IA dans WhatsApp",
+     "Cahier du géomancien, match de football, recettes, chapelet, cours et quiz",
+     "Bibliothèque : "+nb+" chapitres, dont le Lexique Latourou"
+   ])}</ul>
+   <span class="eyebrow">Langues</span>
+   <p style="font-size:13px;margin:6px 0 12px">Français, wolof et arabe (choix sur l'écran d'accueil). Les noms des figures sont les noms africains.</p>
+   <span class="eyebrow">Vos données</span>
+   <p style="font-size:13px;line-height:1.5;margin:6px 0 12px">Vos thèmes, notes et réglages restent sur votre appareil. Rien n'est envoyé sauf quand vous demandez une interprétation par IA ou un export : le thème part alors vers le service choisi.</p>
+   <span class="eyebrow">À savoir</span>
+   <p style="font-size:13px;line-height:1.5;margin:6px 0 4px">La géomancie indique une tendance. Elle ne remplace pas un avis médical, juridique ou financier, et la décision finale revient à Dieu.</p>
+   <button class="btn btn-ghost" style="margin-top:12px" onclick="closeModal('aboutModal')">Fermer</button>`;
+  document.getElementById("aboutModal").style.display="flex";
 }
 
 /* ═══ ANALYSE DU THÈME — données d'analyse ═══ */
@@ -2866,7 +2916,7 @@ window.delMatch=function(id){matchSave(matchDB().filter(x=>x.id!==id));showMatch
 </script>
 <script>
 /* ════════════════════════════════════════════════════════════════
-   RAMLOU v1.8 — Lexique Latourou · v1.7 — Apprendre la géomancie · Langues (français / wolof / arabe)
+   RAMLOU v1.8.1 — À propos, export WhatsApp vers Meta IA · v1.8 — Lexique Latourou · v1.7 — Apprendre la géomancie · Langues (français / wolof / arabe)
 ════════════════════════════════════════════════════════════════ */
 (function(){
 const $id=id=>document.getElementById(id);
@@ -2953,6 +3003,7 @@ window.__lAdd=addPair;
    Traduction de l'interface (menus, boutons, titres). Les textes longs
    (lectures, livre, glossaire, cours) restent en français. */
 const D={
+"À propos de Ramlou":["Ci mbiri Ramlou","حول رملو"],"À propos":["Ci mbiri app bi","حول التطبيق"],"Version, contenu et conseils d'utilisation":["Wersiyoŋ, li ci biir ak naka lañuy jëfandikoo","الإصدار والمحتوى ونصائح الاستخدام"],"WhatsApp · Meta IA":["WhatsApp · Meta IA","واتساب · Meta IA"],"Fermer":["Tëj","إغلاق"],
 "📜 Lexique Latourou":["📜 Téereb Latourou","📜 معجم لاتورو"],"📜 Chaklas du Lexique Latourou":["📜 Chaklay Téereb Latourou","📜 شكلات معجم لاتورو"],"📜 Véracité du thème (Lexique Latourou)":["📜 Dëggu ramli bi (Téereb Latourou)","📜 صدق الطالع (معجم لاتورو)"],
 "Accueil":["Kër","الرئيسية"],"Tracer":["Rëdd","ارسم"],"Cahier":["Kayé","الدفتر"],"Chapelet":["Kurus","السبحة"],"Biblioth.":["Bibliyoték","المكتبة"],"Bibliothèque":["Bibliyoték","المكتبة"],
 "Tracer un nouveau thème":["Rëdd ramli bu bees","ارسم طالعاً جديداً"],"Méthode traditionnelle ou instantanée":["Ni ñu ko daan def walla ci saa si","بالطريقة التقليدية أو الفورية"],
