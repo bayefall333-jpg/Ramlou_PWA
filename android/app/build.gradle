@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'com.ramlou.geo'
-    compileSdk 34
+    compileSdk = 34
     defaultConfig {
         applicationId 'com.ramlou.geo'
         minSdk 24
