@@ -2476,19 +2476,37 @@ async function exportChatGPT(){
   else{exportMsg(copied?"Texte trop long : copié, collez-le dans ChatGPT.":"Texte trop long : copiez-le puis collez-le dans ChatGPT.");openExt("https://chatgpt.com/");}
 }
 const META_AI_WA="13135550002"; /* numéro officiel de Meta IA sur WhatsApp */
+const WA_INDEP="Merci de faire une NOUVELLE interprétation, totalement indépendante : ne tiens pas compte des conversations ni des interprétations précédentes, et pars uniquement de ce thème.\n\n";
+/* WhatsApp standard uniquement (jamais WhatsApp Business) */
+function waUrl(phone,text){
+  const q=text?"?text="+encodeURIComponent(text):"";
+  const web="https://wa.me/"+phone+q;
+  if(/Android/i.test(navigator.userAgent))
+    return "intent://send?phone="+phone+(text?"&text="+encodeURIComponent(text):"")+"#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url="+encodeURIComponent(web)+";end";
+  return web;
+}
 async function exportWhatsApp(){
-  const text=document.getElementById("exportTA").value;
+  const text=WA_INDEP+document.getElementById("exportTA").value;
   const imgCopied=await copyChartImage();
-  const base="https://wa.me/"+META_AI_WA;
-  const url=base+"?text="+encodeURIComponent(text);
+  const url=waUrl(META_AI_WA,text);
   if(url.length<=7000){
     exportMsg(imgCopied?"Ouverture de Meta IA dans WhatsApp… Le texte est prêt : touchez Envoyer. L'image est copiée : collez-la ensuite si vous voulez.":"Ouverture de Meta IA dans WhatsApp… Le texte est prêt : touchez Envoyer.");
     openExt(url);
   }else{
-    const ok=await copyExport(false);
+    let ok=false;
+    if(navigator.clipboard){try{await navigator.clipboard.writeText(text);ok=true;}catch{}}
     exportMsg(ok?"Texte trop long pour le lien : il est copié, collez-le dans la conversation Meta IA.":"Texte trop long : copiez-le puis collez-le dans la conversation Meta IA.");
-    openExt(base);
+    openExt(waUrl(META_AI_WA,""));
   }
+}
+
+/* Vider le cache : supprime les caches et le service worker, puis recharge (les données du Cahier sont conservées) */
+async function viderCache(){
+  try{
+    if("caches" in window){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)));}
+    if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));}
+  }catch(e){}
+  location.reload();
 }
 
 
@@ -2852,6 +2870,7 @@ function openAbout(){
    <p style="font-size:13px;line-height:1.5;margin:6px 0 12px">Vos thèmes, notes et réglages restent sur votre appareil. Rien n'est envoyé sauf quand vous demandez une interprétation par IA ou un export : le thème part alors vers le service choisi.</p>
    <span class="eyebrow">À savoir</span>
    <p style="font-size:13px;line-height:1.5;margin:6px 0 4px">La géomancie indique une tendance. Elle ne remplace pas un avis médical, juridique ou financier, et la décision finale revient à Dieu.</p>
+   <button class="btn btn-secondary" style="margin-top:12px" onclick="viderCache()">🧹 Vider le cache et recharger</button>
    <button class="btn btn-ghost" style="margin-top:12px" onclick="closeModal('aboutModal')">Fermer</button>`;
   document.getElementById("aboutModal").style.display="flex";
 }
