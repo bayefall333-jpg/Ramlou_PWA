@@ -2,17 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8"/>
+<script>/* APK : Cahier du Géomancien vide au premier lancement de cette version */try{if(!localStorage.getItem("ramlou_apk_vide_17")){localStorage.removeItem("geo:history");localStorage.removeItem("ramlou_matchs");localStorage.setItem("ramlou_apk_vide_17","1");}}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"/>
 <title>Ramlou</title>
-<meta name="theme-color" content="#0f1a1c"/>
-<meta name="apple-mobile-web-app-capable" content="yes"/>
-<meta name="mobile-web-app-capable" content="yes"/>
-<meta name="apple-mobile-web-app-title" content="Ramlou"/>
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<link rel="manifest" href="manifest.webmanifest"/>
-<link rel="apple-touch-icon" href="icons/icon-180.png"/>
-<link rel="icon" href="icons/icon-192.png"/>
-
 <style>
 :root{
   --bg:#03060b; --bg2:#0d1117; --bg3:#141b24; --bg4:#1a2535;
@@ -470,6 +462,20 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
   </div>
 
   <!-- MODALS -->
+  <div id="dangerModal" class="modal-overlay" style="display:none" onclick="closeModal('dangerModal')">
+    <div class="modal-box" style="border-color:rgba(220,80,60,.6)" onclick="event.stopPropagation()">
+      <div class="modal-hdr"><span class="eyebrow" style="color:#e8806c">⚠ Avertissement</span><button class="close-btn" onclick="closeModal('dangerModal')">✕</button></div>
+      <p style="font-size:14px;line-height:1.6;margin-bottom:8px"><b>Danger : toutes les portes du feu sont ouvertes (M1 à M8).</b></p>
+      <p style="font-size:13px;line-height:1.6;color:var(--text2);margin-bottom:10px">Ce n'est pas un petit danger : parfois le décès ou un accident très grave, dont il est difficile de sortir.</p>
+      <div style="padding:10px 12px;border-radius:12px;border:1px solid rgba(244,169,66,.3);background:rgba(244,169,66,.06);font-size:13px;line-height:1.6;margin-bottom:12px">
+        <b style="color:var(--gold2)">Solution</b>
+        <div style="margin-top:4px">• Mettre 5 braises dans l'eau et s'en laver.</div>
+        <div>• Ou écrire <b>Youssouf</b> 111 fois, mettre 5 braises dans l'eau (nassi) et se laver 5 fois.</div>
+        <div>• Ensuite, enterrer le charbon.</div>
+      </div>
+      <div class="btn-row"><button class="btn btn-ghost" onclick="closeModal('dangerModal')">Fermer</button><button class="btn btn-primary" onclick="closeModal('dangerModal');showRecettes('sec')">Voir dans Secrets</button></div>
+    </div>
+  </div>
   <div id="recapModal" class="modal-overlay" style="display:none" onclick="closeModal('recapModal')">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div class="modal-hdr">
@@ -904,6 +910,15 @@ function showPage(id){
   document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
   const tabId=Object.keys(TAB_PAGES).find(k=>TAB_PAGES[k]===id||("trace"===id&&k==="trace")||("result"===id&&k==="trace")||("manual"===id&&k==="trace")||("fullreading"===id&&k==="trace"));
   if(tabId)document.getElementById("tab-"+tabId)?.classList.add("active");
+  if(id==="result")checkDanger();
+}
+function checkDanger(){
+  if(!state.chart)return;
+  if(![1,2,3,4,5,6,7,8].every(k=>state.chart.find(c=>c.houseId===k).code[0]==="1"))return;
+  const key=state.chart.map(c=>c.code).join("")+"|"+(state.timestamp||"");
+  if(state.dangerSeen===key)return;
+  state.dangerSeen=key;
+  setTimeout(()=>{const m=document.getElementById("dangerModal");if(m)m.style.display="flex";try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}},300);
 }
 
 function showTab(name){
@@ -2478,7 +2493,338 @@ async function exportWhatsApp(){
 
 
 /* ═══ À PROPOS ═══ */
-const APP_VERSION="1.8.1";
+
+/* ════════════════════════════════════════════════════════════════
+   RÉPARER LA CHANCE — méthode des éléments fermés
+════════════════════════════════════════════════════════════════ */
+const CHANCE_ELEM=[["Feu",2],["Vent",7],["Eau",4],["Terre",8]];
+function chanceCalc(){
+  const codes=state.chart.map(c=>c.code);
+  const ouverts=codes.join("").split("").filter(x=>x==="1").length;
+  const dbl=ouverts*2;
+  const etapes=[];
+  let n=dbl;
+  while(n>16){etapes.push([n,n-16]);n-=16;}
+  const maison=n;
+  const entry=state.chart.find(c=>c.houseId===maison);
+  const code=entry.code;
+  const fermes=[0,1,2,3].filter(i=>code[i]==="2").map(i=>({nom:CHANCE_ELEM[i][0],val:CHANCE_ELEM[i][1]}));
+  const somme=fermes.reduce((a,e)=>a+e.val,0);
+  return{ouverts,dbl,etapes,maison,code,figure:entry.figure,fermes,somme,fois:ouverts*somme};
+}
+function chanceHTML(){
+  const intro=`<div class="card"><span class="eyebrow">Principe</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Pour réparer la chance de quelqu'un dont la chance est complètement gâtée : faire le thème avec l'intention « Seigneur, ma chance est gâtée ; je voudrais la réparer pour avoir une chance stable ». Compter ensuite les traits ouverts (1 point) du thème, multiplier par 2, puis retirer 16 en boucle jusqu'à obtenir un nombre ≤ 16 : c'est la maison à regarder. Dans la figure de cette maison, additionner les valeurs des lignes fermées (2 points) : Feu 2 (1ʳᵉ ligne), Vent 7 (2ᵉ), Eau 4 (3ᵉ), Terre 8 (4ᵉ). Multiplier le nombre de traits ouverts par cette somme : c'est le nombre de fois où écrire la figure de la maison. Placer l'écrit dans une boîte et le déposer sur le feu jusqu'à ce qu'il soit complètement consumé.</p>
+  </div>`;
+  if(!state.chart)return intro+`<p style="font-size:12.5px;color:var(--text2)">Dresse ou ouvre un thème, puis reviens ici : le calcul se fait automatiquement.</p>`;
+  const o=chanceCalc();
+  const row=(l,v)=>`<div class="adv-row"><span class="adv-l">${l}</span><span>${v}</span></div>`;
+  const nom=o.figure?escHTML(o.figure.name):"Figure inconnue";
+  const chaine=o.etapes.length?o.etapes.map(e=>`${e[0]} − 16 = ${e[1]}`).join("<br>"):"Aucun retrait : le nombre est déjà ≤ 16";
+  const fermesTxt=o.fermes.length?o.fermes.map(e=>`${e.nom} (${e.val})`).join(" + "):"aucune";
+  const fin=o.fois>0
+    ?`<div class="card" style="text-align:center"><span class="eyebrow">Figure à écrire</span>
+      <div style="display:flex;justify-content:center;margin:8px 0">${dotsHTML(o.code,"lg")}</div>
+      <div style="font-size:20px;color:var(--gold2)">${nom}</div>
+      <div style="font-size:13px;color:var(--text2)">× ${o.fois} fois</div>
+      <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin-top:8px">Mettre l'écrit dans une boîte et le déposer sur le feu jusqu'à ce qu'il soit complètement consumé.</p></div>`
+    :`<div class="card"><p style="font-size:13px;line-height:1.6">La figure de la maison ${o.maison} n'a aucune ligne fermée : le calcul donne 0. Refaire le thème avec l'intention de réparer la chance.</p></div>`;
+  return intro+`<div class="card"><span class="eyebrow">Calcul sur ce thème</span>
+    ${row("Traits ouverts (16 maisons)",`<b>${o.ouverts}</b>`)}
+    ${row("× 2",`<b>${o.dbl}</b>`)}
+    ${row("Retraits de 16",`<span style="text-align:right">${chaine}</span>`)}
+    ${row("Maison obtenue",`<b>M${o.maison}</b>`)}
+    ${row("Figure de cette maison",`<span class="advfig">${dotsHTML(o.code,"sm")}<b>${nom}</b></span>`)}
+    ${row("Lignes fermées",fermesTxt)}
+    ${row("Somme des lignes fermées",`<b>${o.somme}</b>`)}
+    ${row(`${o.ouverts} × ${o.somme}`,`<b class="adv-ok">${o.fois}</b>`)}
+  </div>`+fin;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   VIE SANS ISSUE — renverser les 4 mères, lire la maison 15
+════════════════════════════════════════════════════════════════ */
+const rev4=c=>c.split("").reverse().join("");
+function vieHTML(){
+  const intro=`<div class="card"><span class="eyebrow">Principe</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Pour quelqu'un dont la vie n'a pas de sens et qui a tout essayé sans trouver d'issue favorable : faire le thème avec l'intention « comment cette personne peut-elle s'en sortir ? ». Prendre les 4 mères, les <b>renverser</b> (lire chaque figure de bas en haut), puis développer ces nouvelles mères pour obtenir les 16 maisons. La figure de la <b>maison 15</b> dit tout sur la personne et donne le sacrifice : l'écrire <b>690 fois</b> en nassi, chercher son arbre et se laver. Si la figure est sortante, faire le sacrifice pour faire sortir ; si elle est entrante, le sacrifice se mange à la maison. D'après la tradition, la vie de la personne change complètement en 6 mois : pas forcément la richesse, mais plus besoin de tendre la main.</p>
+  </div>
+  <div class="card"><span class="eyebrow">Les natures</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Parmi les 4 natures, le feu et le vent sont celles des personnes riches. La vie des natures eau et terre est beaucoup plus difficile, mais il existe une manière de leur donner la nature feu ou vent.</p>
+  </div>`;
+  if(!state.chart)return intro+`<p style="font-size:12.5px;color:var(--text2)">Dresse ou ouvre le thème de la personne, puis reviens ici : le renversement et le développement se font automatiquement.</p>`;
+  const m0=state.chart.slice(0,4).map(c=>c.code);
+  const m1=m0.map(rev4);
+  const ch=buildChart(m1);
+  const j=ch.find(c=>c.houseId===15);
+  const f=j.figure,nom=f?escHTML(f.name):"Figure inconnue";
+  const meta=CHR[j.code]||{};
+  const arbre=f&&LAT.F[f.id]?LAT.F[f.id].arbre:"";
+  const nm4=c=>{const g=figByCode(c);return g?escHTML(g.name):c;};
+  const nat=meta.el==="Air"?"Vent":(meta.el||"—");
+  const riche=nat==="Feu"||nat==="Vent";
+  const q=j.code[0]==="2"?"Entrante":"Sortante";
+  const regle=q==="Sortante"?"Figure sortante (tête ouverte en un point) : faire le sacrifice pour faire sortir (loin de la maison)."
+    :"Figure entrante (tête fermée en deux points) : le sacrifice doit être mangé à la maison.";
+  const row=(l,v)=>`<div class="adv-row"><span class="adv-l">${l}</span><span>${v}</span></div>`;
+  return intro+`<div class="card"><span class="eyebrow">Mères renversées</span>
+    ${m0.map((c,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(244,169,66,.12)"><span style="width:28px;color:var(--text3)">M${i+1}</span>${dotsHTML(c,"sm")}<b style="flex:0 0 78px;font-size:12.5px">${nm4(c)}</b><span style="color:var(--gold)">→</span>${dotsHTML(m1[i],"sm")}<b style="font-size:12.5px">${nm4(m1[i])}</b></div>`).join("")}
+  </div>
+  <div class="card" style="text-align:center"><span class="eyebrow">Maison 15 du thème renversé</span>
+    <div style="display:flex;justify-content:center;margin:8px 0">${dotsHTML(j.code,"lg")}</div>
+    <div style="font-size:20px;color:var(--gold2)">${nom}</div>
+    <div style="font-size:12.5px;color:var(--text2);margin-top:4px">Nature : ${nat} · ${riche?"nature de richesse":"nature difficile"}${q?` · ${escHTML(q.toLowerCase())}`:""}</div>
+  </div>
+  <div class="card"><span class="eyebrow">Sacrifice</span>
+    ${row("Écrire en nassi",`<b>${nom} × 690</b>`)}
+    ${row("Arbre à chercher pour se laver",arbre?escHTML(arbre):"non précisé")}
+    <p style="font-size:12.5px;line-height:1.6;margin-top:8px">${regle}</p>
+  </div>`;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ENNEMIS ET ENVOÛTEMENT
+════════════════════════════════════════════════════════════════ */
+const SERIE_K="ramlou_serie";
+let SERIE=null;
+function initSerie(){if(!SERIE){try{SERIE=JSON.parse(localStorage.getItem(SERIE_K));}catch(e){SERIE=null;}if(!SERIE||!Array.isArray(SERIE.f))SERIE={h:12,f:[]};}}
+function serieSave(){try{localStorage.setItem(SERIE_K,JSON.stringify(SERIE));}catch(e){}}
+window.__serieAdd=function(h){
+  initSerie();if(!state.chart)return;
+  if(SERIE.h!==h){SERIE={h,f:[]};}
+  if(SERIE.f.length>=4)return;
+  SERIE.f.push(state.chart.find(c=>c.houseId===h).code);serieSave();showRecettes("ennemis");
+};
+window.__serieReset=function(){initSerie();SERIE={h:SERIE.h,f:[]};serieSave();showRecettes("ennemis");};
+window.__serieHouse=function(h){initSerie();SERIE={h,f:[]};serieSave();showRecettes("ennemis");};
+function ennemisHTML(){
+  initSerie();
+  const nm=c=>{const g=figByCode(c);return g?escHTML(g.name):c;};
+  const nat=c=>SAD.has(c)?"sahind":NAHS.has(c)?"nahiss":"neutre";
+  const natCol=n=>n==="sahind"?"adv-ok":n==="nahiss"?"adv-ko":"adv-n";
+  const row=(l,v)=>`<div class="adv-row"><span class="adv-l">${l}</span><span>${v}</span></div>`;
+  let h=`<div class="card"><span class="eyebrow">Les figures entrantes et sortantes</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Toute figure dont la tête est fermée en deux points est entrante ; toute figure dont la tête est ouverte en un point est sortante. Les entrantes sont favorables, sauf deux figures d'exception ; les sortantes sont défavorables, sauf deux figures d'exception.</p></div>
+  <div class="card"><span class="eyebrow">Suis-je envoûté ?</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Tracer un thème sur cette question. La maison 1 est la personne, la maison 12 ce sont ses ennemis. Deux figures nahiss : envoûté jusqu'au cou, les ennemis tiennent la personne. Deux figures sahind : aucune menace. Une de chaque : envoûté à moitié ; continuer les séances de désenvoûtement jusqu'à tracer un thème où les deux maisons sont occupées par des figures sahind.</p>`;
+  if(!state.chart){h+=`<p style="font-size:12.5px;color:var(--text2)">Dresse ou ouvre un thème pour voir le verdict.</p></div>`;}
+  else{
+    const a=HC(1),b=HC(12),na=nat(a),nb=nat(b);
+    let v,col;
+    if(na==="nahiss"&&nb==="nahiss"){v="Envoûté jusqu'au cou : les ennemis ont pris la personne au piège.";col="adv-ko";}
+    else if(na==="sahind"&&nb==="sahind"){v="Aucune menace de la part des ennemis.";col="adv-ok";}
+    else if((na==="sahind"&&nb==="nahiss")||(na==="nahiss"&&nb==="sahind")){v="Envoûté à moitié : poursuivre les séances de désenvoûtement.";col="adv-n";}
+    else v="Une des deux figures est neutre : la règle ne tranche pas ; refaire le thème.";
+    if(!col)col="adv-n";
+    h+=row("Maison 1 (la personne)",`${dotsHTML(a,"sm")} <b>${nm(a)}</b> <b class="${natCol(na)}">${na}</b>`)
+      +row("Maison 12 (les ennemis)",`${dotsHTML(b,"sm")} <b>${nm(b)}</b> <b class="${natCol(nb)}">${nb}</b>`)
+      +`<p class="${col}" style="font-size:13px;line-height:1.5;margin-top:8px"><b>${v}</b></p></div>`;
+    // le thème parle-t-il du problème ?
+    const A=addCodes(HC(3),HC(5)),B=addCodes(HC(11),HC(15)),C=addCodes(A,B);
+    const ou=state.chart.filter(e=>e.code===C).map(e=>"M"+e.houseId);
+    h+=`<div class="card"><span class="eyebrow">Le thème parle-t-il du problème ?</span>
+      <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">A = M3 + M5 ; B = M11 + M15 ; C = A + B. Si C est présente dans le thème, il parle bien du problème.</p>
+      ${row("A (M3 + M5)",`${dotsHTML(A,"sm")} <b>${nm(A)}</b>`)}${row("B (M11 + M15)",`${dotsHTML(B,"sm")} <b>${nm(B)}</b>`)}${row("C (A + B)",`${dotsHTML(C,"sm")} <b>${nm(C)}</b>`)}
+      <p class="${ou.length?"adv-ok":"adv-ko"}" style="font-size:13px;margin-top:8px"><b>${ou.length?"C est dans le thème ("+ou.join(", ")+") : le thème parle de votre problème.":"C n'est pas dans le thème : il ne parle pas du problème."}</b></p></div>`;
+  }
+  // série de 4 thèmes
+  const hs=SERIE.h===14?14:12,lab=hs===12?"ennemis (maison 12)":"richesse (maison 14)";
+  h+=`<div class="card"><span class="eyebrow">Neutraliser les ennemis ou la gêne financière</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Quand on sent vraiment qu'il y a des ennemis, faire 4 thèmes différents. Après chacun, garder la figure de la maison 12 (pour la richesse, celle de la maison 14). Ces 4 figures deviennent les 4 mères d'un nouveau thème. La figure qui vient alors dans la même maison est celle du sacrifice qui neutralise les ennemis.</p>
+    <div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn btn-sm ${hs===12?"btn-primary":"btn-secondary"}" style="width:auto" onclick="__serieHouse(12)">Ennemis (M12)</button><button class="btn btn-sm ${hs===14?"btn-primary":"btn-secondary"}" style="width:auto" onclick="__serieHouse(14)">Richesse (M14)</button></div>
+    ${row(`Figures gardées (${lab})`,`<b>${SERIE.f.length} / 4</b>`)}
+    ${SERIE.f.map((c,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0">${dotsHTML(c,"sm")}<b style="font-size:12.5px">Mère ${i+1} : ${nm(c)}</b></div>`).join("")}`;
+  if(state.chart&&SERIE.f.length<4)h+=`<button class="btn btn-secondary btn-sm" style="width:auto;margin-top:8px" onclick="__serieAdd(${hs})">+ Garder la figure de M${hs} de ce thème (${nm(HC(hs))})</button>`;
+  else if(!state.chart&&SERIE.f.length<4)h+=`<p style="font-size:12px;color:var(--text3);margin-top:6px">Ouvre un thème pour garder sa figure de M${hs}.</p>`;
+  if(SERIE.f.length)h+=` <button class="btn btn-ghost btn-sm" style="width:auto;margin-top:8px" onclick="__serieReset()">Recommencer la série</button>`;
+  if(SERIE.f.length===4){
+    const ch=buildChart(SERIE.f),r=ch.find(c=>c.houseId===hs),sx=window.__rsSac&&window.__rsSac[r.code];
+    h+=`<div style="text-align:center;margin-top:12px"><span class="eyebrow">Figure du sacrifice (maison ${hs} du nouveau thème)</span>
+      <div style="display:flex;justify-content:center;margin:8px 0">${dotsHTML(r.code,"lg")}</div><div style="font-size:20px;color:var(--gold2)">${nm(r.code)}</div></div>
+      ${sx?`<div style="margin-top:8px;font-size:13px;line-height:1.5">${window.__sacLines(sx)}</div>`:""}`;
+  }
+  h+=`</div>`;
+  return h;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   TEMPS ET JOURS — passé / présent / futur, durées, interdits
+════════════════════════════════════════════════════════════════ */
+const TPS_FIG={passe:["2122","1222","1121","1112","1212","1122"],present:["1111","2112","1221","2222"],futur:["1211","2211","2212","2111","2221","2121"]};
+const TPS_MAISON={passe:[9,10,13,16],present:[1,2,3,4,5,6,7,8,15],futur:[11,12,14]};
+const TPS_LAB={passe:"passé",present:"présent",futur:"futur"};
+const TPS_DONNER={passe:"aux personnes âgées",present:"aux personnes du même âge que toi",futur:"aux enfants"};
+const TPS_SENS={
+ "passe|passe":"La chose est déjà passée.",
+ "passe|present":"La chose était passée mais elle reviendra dans peu de temps.",
+ "passe|futur":"La chose était passée mais elle reviendra dans le futur.",
+ "present|present":"Faire le sacrifice le jour même.",
+ "present|passe":"Agir vite, sinon ce sera trop tard ; donner le sacrifice à un enfant.",
+ "present|futur":"La chose durera longtemps ; donner le sacrifice à un groupe d'enfants, ou à une personne âgée si la figure est mauvaise.",
+ "futur|passe":"La chose passée reviendra.",
+ "futur|present":"La chose durera.",
+ "futur|futur":"Ce que l'on cherche arrivera et durera longtemps."
+};
+const TPS_JOURS=[
+ ["Dimanche",["1122","2211"],"aux grands personnages","colas blancs, habit blanc, bélier blanc"],
+ ["Lundi",["2222","1111"],"aux religieux","fruits frais, graines de céréales, animaux femelles"],
+ ["Mardi",["1121","2122"],"aux blessés et aux handicapés","colas rouges, bélier au cou rouge, maïs rouge, choses rouges"],
+ ["Mercredi",["2112","1212"],"aux chanteurs, aux griots et aux muezzins","choses de plusieurs couleurs : pintade, fonio, poule"],
+ ["Jeudi",["2121","2111","1222"],"à plusieurs personnes","fruits secs, animaux longs"],
+ ["Vendredi",["1211","2212"],"aux enfants","bijoux et tout ce que l'on veut"],
+ ["Samedi",["1221","2221","1112"],"aux vieilles et vieux","ce que l'on trouve sous la terre, savon, sel"]
+];
+const TPS_DUREE=[
+ {f:"1111",mois:"juillet",jour:"lundi",d:["1 mois","20 jours","10 jours"]},
+ {f:"1121",mois:"mars",jour:"mardi",d:["1 semaine","20 jours","10 jours"]}
+];
+const TPS_INTERDITS=[["2221",8,"Ayyoub en M1 ne passe jamais en M8"],["1121",7,"Youssouf en M1 ne passe jamais en M7"],["1212",6,"Issa en M1 ne passe jamais en M6"]];
+function tpsFig(c){return TPS_FIG.passe.includes(c)?"passe":TPS_FIG.present.includes(c)?"present":"futur";}
+function tpsMaison(h){return TPS_MAISON.passe.includes(h)?"passe":TPS_MAISON.futur.includes(h)?"futur":"present";}
+function tempsHTML(){
+  const nm=c=>{const g=figByCode(c);return g?escHTML(g.name):c;};
+  const row=(l,v)=>`<div class="adv-row"><span class="adv-l">${l}</span><span style="text-align:right">${v}</span></div>`;
+  let h=`<div class="card"><span class="eyebrow">Le temps dans le thème</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Les maisons parlent du temps : passé (9, 10, 13, 16), présent (1 à 8 et 15), futur (11, 12, 14). Les figures aussi : une figure du passé indique des choses passées que l'on n'aura pas ; du présent, ce qui se passe au moment du thème ; du futur, ce qui vient. Le croisement des deux donne le sens.</p>`;
+  ["passe","present","futur"].forEach(t=>{h+=row(`Figures du ${TPS_LAB[t]}<br><small style="color:var(--text3)">sacrifice ${TPS_DONNER[t]}</small>`,`<span style="display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:flex-end">${TPS_FIG[t].map(nm).join(" · ")}</span>`);});
+  h+=`</div>`;
+  if(state.chart){
+    h+=`<div class="card"><span class="eyebrow">Lecture du temps pour ce thème</span>`;
+    state.chart.forEach(e=>{
+      const tf=tpsFig(e.code),tm=tpsMaison(e.houseId);
+      h+=`<div style="display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid rgba(244,169,66,.12)"><div style="flex:0 0 auto">${dotsHTML(e.code,"sm")}</div><div style="flex:1;font-size:12.5px;line-height:1.5"><b>M${e.houseId} · ${nm(e.code)}</b> <small style="color:var(--text3)">figure du ${TPS_LAB[tf]} en maison du ${TPS_LAB[tm]}</small><div style="color:var(--text2)">${TPS_SENS[tf+"|"+tm]}</div></div></div>`;
+    });
+    h+=`</div>`;
+    const m1=HC(1),alertes=TPS_INTERDITS.filter(([c,hh])=>m1===c&&HC(hh)===c);
+    h+=`<div class="card"><span class="eyebrow">Interdits du thème</span>
+      <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Un djinn (figure impaire) n'est jamais en maison 15. Ayyoub ne passe jamais de M1 à M8, Youssouf de M1 à M7, Issa de M1 à M6.</p>
+      ${alertes.length?alertes.map(a=>`<p class="adv-ko" style="font-size:13px"><b>⚠ ${a[2]} : vérifier le tracé.</b></p>`).join(""):`<p class="adv-ok" style="font-size:13px"><b>Aucun interdit rencontré dans ce thème.</b></p>`}
+      ${(()=>{const j=HC(15);return(j.split("").filter(x=>x==="1").length%2===1)?`<p class="adv-ko" style="font-size:13px"><b>⚠ Figure impaire en M15 : vérifier le tracé.</b></p>`:"";})()}
+    </div>`;
+  }else h+=`<p style="font-size:12.5px;color:var(--text2)">Ouvre un thème pour voir la lecture du temps maison par maison.</p>`;
+  h+=`<div class="card"><span class="eyebrow">Sacrifices selon le jour</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">À qui donner le sacrifice de chaque figure, selon son jour.</p>
+    ${TPS_JOURS.map(([j,fs,a,x])=>`<div style="padding:7px 0;border-bottom:1px solid rgba(244,169,66,.12);font-size:12.5px;line-height:1.5"><b style="color:var(--gold2)">${j}</b> · ${fs.map(nm).join(", ")}<div style="color:var(--text2)">Donner ${a} : ${x}.</div></div>`).join("")}
+  </div>
+  <div class="card"><span class="eyebrow">Durée de l'effet</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Selon la maison : angulaires (1, 4, 7, 10), puis 2, 5, 8, 11, puis 3, 6, 9, 12.</p>
+    ${TPS_DUREE.map(d=>row(`${dotsHTML(d.f,"sm")} <b>${nm(d.f)}</b><br><small style="color:var(--text3)">mois de ${d.mois} · ${d.jour}</small>`,`1, 4, 7, 10 : ${d.d[0]}<br>2, 5, 8, 11 : ${d.d[1]}<br>3, 6, 9, 12 : ${d.d[2]}`)).join("")}
+    <p style="font-size:11.5px;color:var(--text3);margin-top:6px">Le cours ne donne cette durée que pour ces figures.</p>
+  </div>`;
+  return h;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   FIGURES QUI ENGENDRENT — couples de parents des maisons 9 à 16
+════════════════════════════════════════════════════════════════ */
+const ENG_DATA={"1221": [["1121", "2122", "une femme très riche"], ["1222", "2221", "la chance est fermée"], ["2111", "1112", "la chose demandée est cachée, sans solution sauf sacrifice"], ["2212", "1211", "une grosse somme cachée"], ["2211", "1212", "un chef méchant"], ["2112", "1111", "un enfant qui deviendra un grand chef"], ["2121", "1122", "un chef correct et bon"], ["2222", "1221", "une réunion de chefs ou de présidents"]], "1122": [["1121", "2221", "un aveugle : la chose demandée n'a pas de solution"], ["1222", "2122", "une prière pour avoir des enfants"], ["2111", "1211", "une prière ou un travail pour la richesse"], ["2212", "1112", "des prières pour la pluie"], ["1221", "2121", "une maladie au niveau du sexe"], ["2112", "1212", "la fermeture de la chose demandée"], ["2211", "1111", "une personne heureuse qui remercie Dieu"], ["2222", "1122", "des gens en route"]], "2221": [["1121", "1122", "une route fermée, la chose demandée est bloquée"], ["1222", "1221", "une chance fermée"], ["2212", "2211", "de la méchanceté dans la famille ou le foyer"], ["1112", "1111", "un avortement, ou une affaire gâtée ou détruite"], ["1212", "1211", "un chagrin d'argent"], ["2122", "2121", "une femme en grande difficulté dans son couple"], ["2112", "2111", "un blocage pour avoir des enfants"], ["2222", "2221", "la résidence, le village d'origine ou une chose ancienne"]], "2122": [["1121", "1221", "une femme très riche"], ["1222", "1122", "une femme qui cherche à avoir des enfants"], ["1111", "1211", "une femme qui n'aura qu'un enfant"], ["2212", "2112", "une femme compatissante envers les autres"], ["2221", "2121", "une femme très angoissée"], ["2111", "2211", "une femme qui a de l'argent"], ["1112", "1212", "une maîtresse, ou une femme aux relations hors mariage"], ["2222", "2122", "un regroupement de femmes"]], "1212": [["1121", "2111", "une maladie due à l'angoisse"], ["2122", "1112", "une femme qui a des maux de ventre"], ["1222", "2212", "une pluie qui fera des dégâts"], ["2221", "1211", "un gaspillage d'argent, une fortune qui s'épuise"], ["1122", "2112", "une bonne nouvelle de soutien"], ["1221", "2211", "une parole avec l'autorité"], ["2121", "1111", "une femme en état d'impureté"], ["2222", "1212", "une querelle qui pousse à quitter le village ou la ville"]], "1111": [["1121", "2212", "une personne perdue, dépassée par ses problèmes"], ["1222", "2111", "un enfant chanceux"], ["2121", "1212", "une femme aux maux de ventre qui l'empêchent d'avoir des enfants"], ["2122", "1211", "une femme qui n'aura qu'un enfant, très riche"], ["2221", "1112", "une femme qui n'aura pas d'enfant"], ["2211", "1122", "la route du bonheur"], ["1221", "2112", "un enfant qui sera chef, patron ou roi"], ["2222", "1111", "l'affaire n'a plus de force, elle tend vers sa fin"]], "2212": [["1121", "1111", "une pluie abondante cette année"], ["1222", "1212", "une année fructueuse"], ["2111", "2121", "la pluie tombera ce jour en hivernage ; sinon, bon signe"], ["2122", "2112", "la chose demandée n'aura pas lieu"], ["2221", "2211", "quelqu'un mourra dans l'eau"], ["1122", "1112", "une pluie qui fera des dégâts"], ["1221", "1211", "une affaire lente"], ["2222", "2212", "une tornade, un vent violent qui fait des dégâts"]], "2111": [["1121", "1212", "des maux de ventre"], ["1222", "1111", "une femme qui n'aura qu'une fille"], ["2212", "2121", "une chose fâcheuse"], ["2122", "2211", "une femme qui n'aura pas d'enfant"], ["1211", "1122", "une richesse immense"], ["1221", "1112", "un enfant hors mariage"], ["2112", "2221", "un enfant né en brousse"], ["2222", "2111", "un mariage heureux"]], "1222": [["1121", "2121", "un bon marché"], ["2111", "1111", "une femme qui n'aura qu'un enfant"], ["2212", "1212", "une pluie qui fera des dégâts, une inondation"], ["2222", "1222", "un groupe d'enfants"], ["2122", "1122", "une prière ou un travail pour avoir un enfant"], ["2221", "1221", "la chance est fermée"], ["2112", "1112", "une grossesse de jumeaux"], ["2211", "1211", "un mariage avec la veuve d'un défunt"]], "1121": [["2121", "1222", "une trahison cette année"], ["2111", "1212", "une trahison fâcheuse, qu'on n'oubliera jamais"], ["2212", "1111", "un enfant qui te trahira"], ["2222", "1121", "une trahison par le peuple ou un groupe"], ["2211", "1112", "une trahison par soi-même : un acte regrettable"], ["2221", "1122", "une trahison par un espoir en cours de voyage"], ["2112", "1211", "une trahison pour l'argent confié à quelqu'un"]], "2121": [["1121", "1222", "un marabout caché"], ["2111", "2212", "le bonheur, l'accroissement et l'avancement"], ["1212", "1111", "un enfant malade, un mal de peau ou une maladie visible"], ["2122", "2221", "un affrontement entre marabouts ou lettrés"], ["1122", "1221", "un bon marabout, sage, qui ne fait de mal à personne"], ["2112", "2211", "un faux marabout, trompeur et menteur"], ["1211", "1112", "un chasseur"], ["2222", "2121", "la foule au marché"]], "1211": [["1121", "2112", "la richesse d'une autre personne"], ["1222", "2211", "Dieu te donnera la richesse"], ["2111", "1122", "une prière ou un travail pour la richesse"], ["2212", "1221", "la richesse du foyer ou de la famille"], ["1212", "2221", "une perte ou un gaspillage d'argent"], ["1111", "2122", "une femme sans enfant mais très riche"], ["1211", "2222", "la richesse du pays, de l'association ou du village"]], "1112": [["1121", "2211", "le regret"], ["1222", "2112", "une grossesse de jumeaux"], ["2111", "1221", "la chose se répétera"], ["2212", "1122", "un jeune très méchant"], ["1111", "2221", "la chose reviendra"], ["1212", "2122", "des maux de ventre"], ["2121", "1211", "des gens qui veulent empêcher la pluie de tomber"], ["2222", "1112", "une rentrée d'argent rapide"]], "2211": [["1121", "1112", "une méchanceté à cause d'un enfant"], ["1222", "1211", "une méchanceté à cause d'un héritage"], ["1111", "1122", "une méchanceté pour un enfant"], ["2122", "2111", "une méchanceté à cause d'une femme"], ["1212", "1221", "une méchanceté d'un chef"], ["2221", "2212", "une méchanceté dans la famille ou le foyer"], ["2112", "2121", "une méchanceté d'un marabout ou d'un géomancien"], ["2222", "2211", "une méchanceté d'un groupe de personnes"]], "2112": [["1121", "1211", "une femme qui a bon espoir de richesse"], ["1222", "1112", "le thème demande un sacrifice rouge pour la chose demandée"], ["2111", "2221", "une difficulté pour avoir des enfants, un blocage"], ["2212", "2122", "une tempête, un grand vent qui fait des dégâts"], ["1111", "1221", "une grossesse"], ["2211", "2121", "la grandeur et l'honneur"], ["1122", "1212", "une très grave difficulté"], ["2222", "2112", "un guerrier, un soldat ou des élèves"]], "2222": [["1121", "1121", "des gens se regroupent pour te trahir"], ["1222", "1222", "un groupe de jeunes"], ["2111", "2111", "un groupe réuni pour un bon projet"], ["2212", "2212", "un groupe de maisons, un village ou une ville"], ["1111", "1111", "un groupe d'enfants"], ["1212", "1212", "un calvaire pour tout le monde"], ["2122", "2122", "un groupe de femmes"], ["2221", "2221", "un groupe de gens pour des funérailles"], ["1122", "1122", "un groupe de jumeaux"], ["1221", "1221", "un groupe de chefs unis pour un seul but"], ["2112", "2112", "un groupe de soldats ou de guerriers"], ["2211", "2211", "un groupe de méchants, de sorciers ou de fétiches unis pour nuire"], ["1112", "1112", "un groupe de gens qui auront honte ensemble"], ["1211", "1211", "la richesse du pays, du village, de la ville ou du foyer"], ["2121", "2121", "un groupe de marabouts"], ["2222", "2222", "un groupe de gens en entente et en paix"]]};
+const ENG_PARENTS={9:[1,2],10:[3,4],11:[5,6],12:[7,8],13:[9,10],14:[11,12],15:[13,14],16:[15,1]};
+let ENG_F="";
+window.__engF=function(c){ENG_F=(ENG_F===c?"":c);showRecettes("engendre");};
+function engSens(child,a,b){
+  const l=ENG_DATA[child]||[];
+  const r=l.find(x=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a));
+  return r?r[2]:"";
+}
+function engendreHTML(){
+  const nm=c=>{const g=figByCode(c);return g?escHTML(g.name):c;};
+  let h=`<div class="card"><span class="eyebrow">Principe</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Dans les 8 dernières maisons (9 à 16), le sens d'une figure dépend des deux figures qui l'ont engendrée. Une figure qui s'ajoute à Moussa donne la figure elle-même ; deux figures identiques donnent Moussa.</p></div>`;
+  if(state.chart){
+    h+=`<div class="card"><span class="eyebrow">Les maisons 9 à 16 de ce thème</span>`;
+    for(let k=9;k<=16;k++){
+      const e=state.chart.find(c=>c.houseId===k),[pa,pb]=ENG_PARENTS[k].map(x=>HC(x));
+      const t=engSens(e.code,pa,pb);
+      h+=`<div style="padding:8px 0;border-bottom:1px solid rgba(244,169,66,.12);font-size:12.5px;line-height:1.5"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>M${k}</b>${dotsHTML(e.code,"sm")}<b style="color:var(--gold2)">${nm(e.code)}</b><small style="color:var(--text3)">= ${nm(pa)} (M${ENG_PARENTS[k][0]}) + ${nm(pb)} (M${ENG_PARENTS[k][1]})</small></div>${t?`<div style="color:var(--text2);margin-top:2px">${escHTML(t.charAt(0).toUpperCase()+t.slice(1))}.</div>`:`<div style="color:var(--text3);margin-top:2px">Le cours ne donne pas de sens pour ce couple.</div>`}</div>`;
+    }
+    h+=`</div>`;
+  }else h+=`<p style="font-size:12.5px;color:var(--text2)">Ouvre un thème pour voir le sens des maisons 9 à 16.</p>`;
+  const chips=["1121","1222","2111","2212","1111","1212","2122","2221","1122","1221","2112","2211","1112","1211","2121","2222"].map(c=>`<button class="btn btn-sm ${ENG_F===c?"btn-primary":"btn-ghost"}" style="width:auto;flex:0 0 auto;font-size:11px" onclick="__engF('${c}')">${nm(c)}</button>`).join("");
+  h+=`<div class="card"><span class="eyebrow">Tous les couples, par figure engendrée</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${chips}</div>`;
+  if(ENG_F&&ENG_DATA[ENG_F]){
+    h+=`<div style="font-size:13px;color:var(--gold2);margin-bottom:6px"><b>Pour engendrer ${nm(ENG_F)}</b></div>`+ENG_DATA[ENG_F].map(([a,b,t])=>`<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid rgba(244,169,66,.1);font-size:12.5px;line-height:1.5"><div style="flex:0 0 auto;display:flex;gap:6px">${dotsHTML(a,"sm")}${dotsHTML(b,"sm")}</div><div><b>${nm(a)} + ${nm(b)}</b><div style="color:var(--text2)">${escHTML(t.charAt(0).toUpperCase()+t.slice(1))}.</div></div></div>`).join("");
+  }else h+=`<p style="font-size:12px;color:var(--text3)">Choisis une figure pour voir tous ses couples.</p>`;
+  return h+`</div>`;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MÉTHODE DU LIVRE — maisons propres de la figure de M1
+════════════════════════════════════════════════════════════════ */
+const LIV_ORDER=["1121","1222","2111","2212","1111","1212","2122","2221","1122","1221","2112","2211","1112","1211","2121","2222"];
+const livH=(a,n)=>LIV_ORDER[(LIV_ORDER.indexOf(a)+n-1)%16];
+const livOu=c=>state.chart.filter(e=>e.code===c).map(e=>e.houseId);
+const livDjinn=c=>c.split("").filter(x=>x==="1").length%2===1;
+function livVal(c){
+  const f=figByCode(c),v=f&&f.valence;
+  return v==="favorable"?["bonne","adv-ok"]:v==="difficile"?["mauvaise","adv-ko"]:["mitigée","adv-n"];
+}
+function methodeHTML(){
+  const nm=c=>{const g=figByCode(c);return g?escHTML(g.name):c;};
+  const fg=c=>`<span class="advfig">${dotsHTML(c,"sm")}<b>${nm(c)}</b></span>`;
+  const row=(l,v)=>`<div class="adv-row"><span class="adv-l">${l}</span><span style="text-align:right">${v}</span></div>`;
+  const intro=`<div class="card"><span class="eyebrow">Principe</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Chaque figure a ses propres maisons, qui suivent l'ordre des 16 figures : la 1ʳᵉ maison de la figure est sa propre place, la 2ᵉ est la figure suivante, et ainsi de suite en cycle. On prend la figure de la maison 1 (la personne), puis on regarde si sa maison de chance (2ᵉ), de travail (6ᵉ), d'amour (5ᵉ) ou de mariage (7ᵉ) apparaît dans le thème. Si elle n'y est pas, la chose cherchée n'existe pas. Croiser deux figures veut dire les additionner ; le résultat est jugé bon ou mauvais selon sa nature.</p></div>`;
+  if(!state.chart)return intro+`<p style="font-size:12.5px;color:var(--text2)">Dresse ou ouvre un thème : la lecture se fait automatiquement.</p>`;
+  const A=HC(1);
+  const bloc=(titre,corps)=>`<div class="card"><span class="eyebrow">${titre}</span>${corps}</div>`;
+  const present=(c,lab)=>{const o=livOu(c);return row(lab,`${fg(c)}<br><small style="color:var(--text3)">${o.length?"dans le thème : M"+o.join(", M"):"absente du thème"}</small>`);};
+  const res=(l,c)=>{const v=livVal(c);return row(l,`${fg(c)} <b class="${v[1]}">${v[0]}</b>`);};
+  let h=intro;
+  h+=bloc("La figure de la maison 1",row("Figure de M1",fg(A))+`<div style="font-size:12px;color:var(--text2);margin-top:6px">Ses maisons : ${[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].map(n=>`${n}. ${nm(livH(A,n))}`).join(" · ")}</div>`);
+  // Chance
+  const c2=livH(A,2),oc=livOu(c2);
+  let ch=present(c2,"Maison de chance (2ᵉ de la figure)");
+  if(oc.length){ch+=oc.map(j=>res(`Croisée avec la figure de sa maison M${j} (${nm(LIV_ORDER[j-1])})`,addCodes(c2,LIV_ORDER[j-1]))).join("");ch+=`<p class="adv-ok" style="font-size:12.5px;margin-top:6px"><b>La chance existe.</b> Si le croisement est bon, elle sert à réaliser les projets ; s'il est mauvais, aucun projet n'aboutit.</p>`;}
+  else ch+=`<p class="adv-ko" style="font-size:12.5px;margin-top:6px"><b>La maison de chance n'est pas dans le thème : pas de chance.</b></p>`;
+  ch+=res("Espoir : M2 croisée avec M11",addCodes(HC(2),HC(11)));
+  h+=bloc("Chance",ch);
+  // Travail
+  const t6=livH(A,6),ot=livOu(t6);
+  let tr=present(t6,"Maison de travail (6ᵉ de la figure)");
+  if(ot.length){tr+=res("Résultat de M2 + M6 croisé avec M1",addCodes(addCodes(HC(2),HC(6)),HC(1)));tr+=res("Peine et espoir : M6 croisée avec M11",addCodes(HC(6),HC(11)));tr+=`<p class="adv-ok" style="font-size:12.5px;margin-top:6px"><b>Le travail cherché existe.</b> Un bon résultat annonce un travail qui rapporte ; un mauvais, un travail qui s'arrête.</p>`;}
+  else tr+=`<p class="adv-ko" style="font-size:12.5px;margin-top:6px"><b>Le travail cherché n'existe pas.</b></p>`;
+  h+=bloc("Travail",tr);
+  // Amour
+  const a5=livH(A,5),a13=livH(A,13),oa=livOu(a5);
+  let am=present(a5,"Maison d'amour (5ᵉ de la figure)")+res("5ᵉ maison croisée avec la 13ᵉ",addCodes(a5,a13));
+  am+=oa.length?`<p class="adv-ok" style="font-size:12.5px;margin-top:6px"><b>L'amour est présent dans le thème.</b> Un bon croisement annonce un amour heureux ; un mauvais, un amour malheureux.</p>`:`<p class="adv-ko" style="font-size:12.5px;margin-top:6px"><b>Cet amour ne se réalisera pas : la figure manque au thème.</b></p>`;
+  h+=bloc("Amour",am);
+  // Mariage
+  const m7=livH(A,7),om=livOu(m7);
+  let ma=present(m7,"Maison de mariage (7ᵉ de la figure)");
+  if(om.length){ma+=om.map(j=>res(`Croisée avec la figure de sa maison M${j} (${nm(LIV_ORDER[j-1])})`,addCodes(m7,LIV_ORDER[j-1]))).join("");ma+=`<p class="adv-ok" style="font-size:12.5px;margin-top:6px"><b>Il y a bien un mariage.</b> Bon croisement : mariage bon, qui se fera ; mauvais : problèmes à venir.</p>`;}
+  else ma+=`<p class="adv-ko" style="font-size:12.5px;margin-top:6px"><b>Le mariage ne se fera pas : la figure manque au thème.</b></p>`;
+  h+=bloc("Mariage",ma);
+  // Vol
+  const S=[1,4,7,10].map(HC).reduce((x,y)=>addCodes(x,y));
+  const M1=HC(1),M7=HC(7),dots=(c,i)=>+c[i];
+  const L=["tête","poitrine","ventre","pieds"];
+  const egal=i=>dots(M1,i)===dots(M7,i);
+  let vo=row("Combinaison M1 + M4 + M7 + M10",fg(S));
+  vo+=egal(0)?`<p style="font-size:12.5px;margin-top:4px">Têtes égales (M1 et M7) : pas de solidarité entre la personne et celui qui détient l'objet.</p>`:"";
+  vo+=egal(1)?`<p style="font-size:12.5px;margin-top:4px">Poitrines égales : les nouvelles te sont cachées.</p>`:"";
+  vo+=!egal(2)?`<p style="font-size:12.5px;margin-top:4px">Ventres différents : il ne sera pas facile de retrouver l'objet.</p>`:"";
+  vo+=egal(3)?`<p style="font-size:12.5px;margin-top:4px">Pieds égaux : la cachette est fermée pour toi.</p>`:"";
+  const sk=S[0]==="1"?"sortante":"entrante";
+  const mq=(CHR[S]||{}).quality;
+  const facile=!livDjinn(S)&&S[0]==="2"&&mq!=="Mobile"&&mq!=="Stable";
+  vo+=`<p class="${facile?"adv-ok":"adv-ko"}" style="font-size:12.5px;margin-top:6px"><b>${facile?"La figure est entrante et humaine : l'objet peut être retrouvé, surtout avec une aumône.":livDjinn(S)?"La figure est un djinn : il sera difficile de retrouver l'objet.":"La figure est "+sk+(mq==="Mobile"?" et mobile":mq==="Stable"?" et fixe":"")+" : il sera difficile de retrouver l'objet."}</b></p>`;
+  h+=bloc("Vol ou objet perdu",vo);
+
+  {
+    const m6=HC(6),m15=HC(15),m16=HC(16);
+    const ARB={"1121":"djala ; n'zèrènidjè djatigui faga","1222":"sana ; gounan","2111":"djoula sonkalani ; sébé","2212":"toro ; dougalen","1111":"zongnè ; tièkala","1212":"n'gagnaka ; souroukou n'tomono","2122":"gabablen ; foronto","2221":"koronifing ; n'gokou","1122":"aladjo ; congo sirani","1221":"zaban ; sira","2112":"gouélé ; n'diliki","2211":"n'goundjè ; zèguènè","1211":"fogofogo ; si","2121":"dougalen ; chou toro","1112":"zimini ; herbe dans un puits","2222":"n'tomi ; sounsounfing"};
+    const jours=c=>c.split("").filter(x=>x==="1").length;
+    const sx=window.__rsSac&&window.__rsSac[m6];
+    let ml=`<p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Pour un mal d'origine inconnue qui n'est pas un maléfice : faire le thème de la maladie, offrir le sacrifice de la figure de la maison 6, puis chercher l'arbre de la figure de la maison 15 (ou 16). Faire boire et laver le malade avec cet arbre pendant autant de jours que la figure a de traits ouverts.</p>`;
+    ml+=row("Maison 6 : sacrifice",`${fg(m6)}<br><small style="color:var(--text3)">${sx?escHTML(sx.give+" · à "+sx.to+" · "+sx.day):"voir la bibliothèque"}</small>`);
+    [[15,m15],[16,m16]].forEach(([k,c])=>{ml+=row(`Maison ${k} : arbre`,`${fg(c)}<br><small style="color:var(--text3)">${escHTML(ARB[c]||"")} · ${jours(c)} jour${jours(c)>1?"s":""}</small>`);});
+    h+=bloc("Maladie d'origine inconnue",ml);
+  }
+  h+=`<div class="card"><span class="eyebrow">Pour corriger un mauvais résultat</span><p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Écrire la figure du résultat autant de fois que son nombre (par exemple une figure de code 2211 s'écrit 2211 fois), recueillir le nassi, le mettre dans une boîte et le chauffer jusqu'à évaporation complète, pendant plusieurs jours (5, 6 ou 7 selon le cas). On peut aussi mélanger le nassi à du lait frais pour le boire et se laver.</p></div>`;
+  return h;
+}
+const APP_VERSION="1.8.2";
 function openAbout(){
   const nb=(typeof LIVRE!=="undefined")?LIVRE.length:0;
   const li=a=>a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("");
@@ -2644,21 +2990,69 @@ const RS_SEC=[
  {s:"Commerce et argent",f:"1111",ti:"Commerçant : voyage rapide",st:"Écrire {1111} 3 108 fois (444 × 7), mélanger l'eau (nassi) avec un nid de pigeon émietté, de l'eau et du lait. Se laver debout sur un tabouret de 7 h à 8 h, pendant 21 jours.",sac:"deux couples de pigeons blancs, un lundi."},
  {s:"Chance",f:"1222",ti:"Chance et ouverture en toute chose",st:"Écrire {1222} 918 fois et en faire un petit gri-gri cousu dans une peau (le livre cite la hyène). Réécrire {1222} 918 fois, mélanger l'eau (nassi) avec 9 parfums et se laver 9 fois dans la même journée, un jeudi."},
  {s:"Protection",f:"2211",ti:"Défaire un mauvais travail",st:"Écrire {2211} 489, 594 ou 1 111 fois. Ajouter à l'eau (nassi) de l'eau de mer et de l'eau bénite, faire bouillir et en boire un peu. Se laver 12 fois dans la même nuit, de préférence un vendredi ou un dimanche soir.",sac:"4 kg de mil (pour une femme) ou 3 kg de riz (pour un homme), à donner à n'importe qui."},
- {s:"Protection",f:"1121",ti:"Apaiser vite un problème grave",st:"Tracer {1121} 16 fois sur le sol, prier avec concentration, puis verser de l'eau sur toutes les figures tracées.",sac:"5 savons."}
+ {s:"Protection",f:"1121",ti:"Apaiser vite un problème grave",st:"Tracer {1121} 16 fois sur le sol, prier avec concentration, puis verser de l'eau sur toutes les figures tracées.",sac:"5 savons."},
+ {s:"Protection",f:"1121",ti:"Danger : toutes les portes du feu ouvertes (M1 à M8)",st:"Quand la 1ʳᵉ ligne (le feu) est ouverte dans les maisons 1 à 8, c'est un danger sérieux : parfois le décès ou un accident très grave, dont il est difficile de sortir. Première solution : mettre 5 braises dans l'eau et s'en laver. Autre solution : écrire {1121} 111 fois, mettre 5 braises dans l'eau (nassi) et se laver 5 fois. Ensuite, enterrer le charbon."},
+ {"s": "Chance", "f": "2112", "ti": "Chance malade : les affaires ne marchent plus", "st": "Écrire {2112} 1111 fois pour obtenir le nassi, y ajouter un peu de sel gemme et verser de temps en temps dans l'eau du bain pour se laver."},
+ {"s": "Chance", "f": "1212", "ti": "Chance pour un examen ou un concours", "st": "Écrire {1212} 66 fois pour obtenir le nassi. Y plonger une braise, puis se frotter avec ce liquide avant et pendant l'épreuve."},
+ {"s": "Chance", "f": "1222", "ti": "Chance et ouverture", "st": "Écrire {1222} 116 fois et ajouter du gui de sana coupé un lundi ou un jeudi. Se frotter avec le nassi obtenu."},
+ {"s": "Chance", "f": "2121", "ti": "Chance et ouverture : le canari des cinq figures", "st": "Écrire {1112} 666 fois, {2121} 666 fois, {2112} 666 fois, {1211} 500 fois et {1222} 170 fois. Mettre le tout dans un canari avec des feuilles et écorces d'arbres de la région, laisser 3 jours dans un coin de la maison, puis se laver avec."},
+ {"s": "Chance", "f": "1211", "ti": "Chance : la figure écrite 1211 fois", "st": "Écrire {1211} 1211 fois, puis laver l'écriture avec de l'eau de pluie et se laver avec."},
+ {"s": "Chance", "f": "1222", "ti": "Chance et ouverture au lait", "st": "Écrire {1222} 116 fois sur une ardoise, laver l'écriture avec du lait de vache et se laver avec."},
+ {"s": "Chance", "f": "2122", "ti": "Chance : une feuille trempée dans le lait", "st": "Écrire {2122} 100 fois sur une feuille blanche avec de l'encre noire ou du safran. Tremper la feuille dans du lait frais de vache, formuler ses vœux et la frotter dans le lait. Se laver 7 fois dans la même nuit, un seul jour."},
+ {"s": "Chance", "f": "2221", "ti": "Thème de chance : {2221} seul en maison 14", "st": "Quand {2221} apparaît seule en maison 14 dans un thème de chance, l'écrire 70 fois en nassi. Préparer une poule noire qui n'a pas encore pondu avec ce nassi et la manger seul, sans broyer les os. Une forte somme est annoncée dans l'année."},
+ {"s": "Chance", "f": "2221", "ti": "Chance : sept ignames", "st": "Écrire {2221} 1111 fois sur l'ardoise pour obtenir le nassi. Cuire 7 ignames avec cette potion et en manger une par jour pendant 7 jours en buvant un peu de nassi."},
+ {"s": "Commerce et argent", "f": "1211", "ti": "Entrée d'argent", "st": "Écrire {1211} 155 fois en nassi, ajouter du gui, et se laver avec pendant 5 jours."},
+ {"s": "Commerce et argent", "f": "2211", "ti": "Ne pas manquer d'argent sur soi", "st": "Écrire {2211} 100 fois sur une feuille vierge, ajouter du gui de goundjé et en faire un petit gri-gri à garder dans le portefeuille."},
+ {"s": "Commerce et argent", "f": "1221", "ti": "Argent qui ne se détruit pas", "st": "Écrire {1221} 100 fois sur une feuille vierge, ajouter de la poudre d'argent blanc, faire un petit gri-gri et le garder dans le portefeuille."},
+ {"s": "Commerce et argent", "f": "1222", "ti": "Éviter la misère", "st": "Écrire {1222} 16 fois sur une feuille blanche et écrire {1211} à l'intérieur de chacune. Plier et coudre dans une peau de hyène, à porter sur soi."},
+ {"s": "Commerce et argent", "f": "1121", "ti": "Aller chercher de l'argent auprès de quelqu'un", "st": "Avant de partir, tracer {1121} dans la main droite et {2112} dans la main gauche, avec l'intention d'obtenir gain de cause."},
+ {"s": "Commerce et argent", "f": "2112", "ti": "Argent : poule noire et sept céréales", "st": "Écrire {2221} 102 fois sur l'ardoise. Pendant une semaine, donner à une poule noire les 7 sortes de céréales mélangées au nassi. La nuit du 7ᵉ jour, l'égorger, la préparer avec le reste du nassi et en manger la viande avec le souhait de gagner de l'argent."},
+ {"s": "Pouvoir et autorité", "f": "1221", "ti": "Royauté", "st": "Écrire {1221} 1221 fois en nassi, y ajouter des feuilles de 7 arbres plantés et de 7 arbres qui poussent seuls. Mettre dans un canari neuf sans faire bouillir et se laver pendant 6 dimanches."},
+ {"s": "Pouvoir et autorité", "f": "1221", "ti": "Grande ouverture ou poste de pouvoir : figure en maison 10", "st": "Selon la figure en maison 10 : {2122}, un bélier au cou rouge gardé 7 jours ; {2221}, un bélier au cou noir gardé 7 jours ; {2211}, un bélier blanc gardé 6 jours. Faire boire le nassi de {1221} (100 fois) au bélier et le laver avec un des jours. Le dernier jour, l'égorger avec ses vœux ; enterrer son contenu d'estomac dans un trou où {1221} est tracé. La part tombée à terre va aux pauvres, le reste se mange à la maison."},
+ {"s": "Travail", "f": "2112", "ti": "Garder son emploi", "st": "Tracer {2112} 4 fois sur un œuf et le déposer dans une fourmilière."},
+ {"s": "Travail", "f": "2112", "ti": "Garder sa place au bureau", "st": "Vider un œuf, tracer {2112} sur une feuille avec son nom entre le poste d'air et le poste d'eau. Plier la feuille, l'insérer dans l'œuf, fermer avec une toile d'araignée et enterrer sous sa chaise ou chez soi."},
+ {"s": "Travail", "f": "2112", "ti": "Obtenir une moto ou une voiture", "st": "Seulement si {2112} apparaît en maison 9 et nulle part ailleurs dans le thème, et sans {1221} dans le thème : tracer {2112} sur le dos d'un margouillat à tête rouge avec l'intention d'obtenir l'engin, puis le laisser partir."},
+ {"s": "Protection", "f": "2211", "ti": "Protection contre les méchants (une semaine)", "st": "Écrire {2211} 100 fois en nassi, y mélanger de la poudre de gui de balanza et verser dans le seau de bain."},
+ {"s": "Protection", "f": "2112", "ti": "Protection : se laver 6 jours", "st": "Écrire {2112} 666 fois sur l'ardoise et se laver avec le nassi pendant 6 jours."},
+ {"s": "Protection", "f": "2221", "ti": "Neutraliser une attaque en entrant dans un village", "st": "Tracer {2221} une fois sur une feuille blanche, formuler ses vœux et enterrer la feuille sous le dernier gros arbre avant l'entrée du village."},
+ {"s": "Protection", "f": "2211", "ti": "Casser un sort", "st": "Écrire {2211} 77 fois en nassi, cuire avec un morceau de bois de vieille pirogue et se laver avec."},
+ {"s": "Protection", "f": "2221", "ti": "Désenvoûtement", "st": "Écrire {2221} 3 fois sur une ardoise pour obtenir le nassi. Préparer une décoction d'écorces de sanan et de toroba, bien cuire, y ajouter un peu de nassi et se laver 3 jours (4 jours pour une femme). Le sacrifice à faire se voit en rêve."},
+ {"s": "Protection", "f": "2221", "ti": "Faire taire une affaire", "st": "Écrire {2221} une fois sur une feuille blanche sans tache, formuler son invocation, plier et glisser dans un trou du mur. Ou creuser un trou rectangulaire, y écrire {2221} 4 fois, faire ses vœux, couvrir d'un morceau de peau d'âne, refaire ses vœux et refermer."},
+ {"s": "Protection", "f": "2211", "ti": "Étouffer une affaire qui pourrait nuire", "st": "Écrire {2211} sur les 4 côtés d'un œuf, formuler son vœu, puis jeter l'œuf : s'il se casse, l'affaire est étouffée."},
+ {"s": "Protection", "f": "2221", "ti": "Garder une affaire secrète", "st": "Écrire {2221} 9 fois sur un œuf, la partie pointue vers soi. Creuser un trou, y poser l'œuf en demandant que l'affaire ne soit pas divulguée, puis refermer avec un support et verser le sable de la main gauche, jamais sur l'œuf. Se laver ensuite avec une eau non chauffée au feu."},
+ {"s": "Protection", "f": "1221", "ti": "Débloquer une situation", "st": "Tracer {1221} sur un œuf avec l'intention d'enlever les blocages. Le frotter sur la tête, le visage, la poitrine, le ventre et les pieds. La nuit, le casser à un carrefour en le lançant par-dessus la tête, sans se retourner même si quelqu'un appelle."},
+ {"s": "Protection", "f": "", "ti": "Après le thème : défaire l'effet des figures sur le papier", "st": "Tracer sur le papier un grand V de la maison 2 à la maison 10 puis jusqu'à la maison 4 : que la chance et le pouvoir aillent au foyer. Tracer un deuxième grand V de la maison 6 à la maison 12 puis jusqu'à la maison 8 : que la maladie et les épreuves partent loin."},
+ {"s": "Protection", "f": "", "ti": "Se préserver des effets du tracé des figures", "st": "Écrire chacune des 16 figures 16 fois, une dans chaque maison. Mettre le nassi dans un canari avec des feuilles, écorces et racines d'arbres, laisser macérer 16 jours et se laver pendant 16 jours. Cette recette active aussi la clairvoyance."},
+ {"s": "Mariage", "f": "", "ti": "Pour celle qui a du mal à trouver un mari", "st": "Cueillir un rameau feuillu de zaban enroulé autour d'un autre arbre et un rameau de l'arbre qui le porte. Les cuire dans un canari neuf avec du beurre frais de vache et de l'eau, avec ses vœux. Se laver avec et en boire chaque nuit pendant une semaine, sans rapport, puis se couvrir d'un tissu blanc.", "sac": "Du lait frais donné aux enfants, ou des dattes."},
+ {"s": "Couple", "f": "1211", "ti": "Couple fertile et entente", "st": "Disposer sous le lit conjugal des graines de pomme-cannelle en formant 3 figures : {1211}, {2112} et {1121}."},
+ {"s": "Enfant", "f": "2121", "ti": "Rendre un enfant intelligent", "st": "Le matin de bonheur, tracer {2121} 100 fois au pied d'un arbre dont les feuilles balaient le sol, et laisser la journée. Le lendemain, cueillir les feuilles, les piler, les sécher 24 heures et les réduire en poudre. Mélanger à du miel frais non grillé et en donner de temps en temps à l'enfant."},
+ {"s": "Popularité", "f": "2122", "ti": "Attirer la foule", "st": "Tracer {2122} 16 fois dans les 16 maisons, sur une fourmilière. Poser un morceau de viande sur les maisons 1, 2, 10, 14 et 16 pendant 48 heures. Récupérer, réduire en pâte avec du beurre de karité et s'essuyer le visage chaque matin, en petite quantité."},
+ {"s": "Chance", "f": "2211", "ti": "Avoir beaucoup de vêtements", "st": "Tracer {2211} une seule fois sur 100 feuilles de cotonnier, les faire sécher le même jour et les réduire en poudre. Mettre souvent cette poudre dans l'eau et se laver avec."},
+ {"s": "Protection", "f": "1222", "ti": "Bain d'ouverture et de protection", "st": "Un lundi, se procurer 777 feuilles de l'arbre appelé mandé sounsoun et écrire {1222} sur chacune. Les mettre dans un canari neuf avec de l'eau, fermer et garder dans un coin de la maison pendant une semaine, puis l'utiliser comme bain.", "note": "Ne pas ouvrir le canari ni se laver la veille du vendredi."},
+ {"s": "Protection", "f": "1212", "ti": "Faire taire une rumeur ou gagner un procès", "st": "Tracer {1212} 16 fois sur une feuille toute blanche, éparpiller par-dessus un peu de cendre de cuisine, faire le sacrifice, puis enterrer la feuille dans un endroit humide."},
+ {"s": "Protection", "f": "2221", "ti": "Protéger sa résidence contre un malheur", "st": "Sortir de la ville, écrire {2221} 16 fois sur une feuille blanche sans que son ombre ne tombe dessus, formuler ses vœux, plier en talisman et enterrer sous le dernier gros arbre avant l'entrée de la ville ou du village."},
+ {"s": "Protection", "f": "1112", "ti": "Empêcher une chose de se réaliser (par exemple une expulsion)", "st": "Sur une feuille blanche, tracer {1112} 4 fois à gauche et 4 fois à droite en laissant un espace au milieu. Dans cet espace, tracer un cercle non fermé, puis tracer {1112} 8 fois sous le cercle. Écrire son vœu dans le cercle et le fermer en joignant les deux bouts. Plier en talisman et glisser sous une grosse pierre."},
+ {"s": "Protection", "f": "2121", "ti": "Dormir en sécurité en brousse ou en voyage", "st": "Avant de dormir à la belle étoile ou dans une grotte, tracer {2121} une fois et se coucher dessus. Les animaux et les mauvais esprits ne voient plus qu'un petit de leur espèce."},
+ {"s": "Protection", "f": "2121", "ti": "Bon voyage", "st": "Tracer {2121} une fois sur la plante de chaque pied avant de partir, avec l'intention d'un voyage en sécurité."},
+ {"s": "Protection", "f": "2112", "ti": "Problème qu'on n'arrive pas à résoudre", "st": "Sur une feuille, écrire {2112} dans les 16 maisons en formulant son intention de voir le problème résolu. Recouvrir la feuille de beurre de karité et la poser au soleil. Quand le beurre a fondu et mouillé les figures, refaire un thème : une solution apparaît."},
+ {"s": "Couple", "f": "2112", "ti": "Entente dans le couple", "st": "Tracer un cercle et l'entourer de {2112}. Écrire les deux noms dans le cercle, essuyer le tout avec du beurre de karité, bénir en demandant l'entente entre les deux, plier en talisman et enterrer dans un endroit humide."},
+ {"s": "Commerce et argent", "f": "1211", "ti": "Attirer l'argent", "st": "Écrire {1211} 16 fois, piler du gui de l'arbre de cette figure et en faire un onguent dont on s'enduit chaque jour."},
+ {"s": "Chance", "f": "2212", "ti": "Sacrifier une bonne nouvelle", "st": "Si {2212} apparaît en maison 8 dans le thème du jour tracé après la prière de l'aube, déposer tout de suite, sans effacer, du poisson frais sur la figure et en manger : cela favorise la chance."}
 ];
 const RS_CAR={"2111":"prudent · spiritualité, évolution","1222":"généreux · progrès","1121":"écervelé · jeune garçon, violence","2122":"déterminé · combattant","1212":"qui affronte · échec, perte, diminution","1111":"qui voyage beaucoup · la route","1221":"câlin(e) · blocage, arrêt","1122":"l'unique · petite fortune, chance, succès","2221":"triste · chagrin, idées noires","1112":"malveillant · mensonge, escroquerie","2211":"bavard · grande fortune, abondance","2112":"qui dialogue · union","2222":"bienfaisant · le peuple, la foule, le désordre","1211":"la vierge · jeune fille, amour, paresse","2121":"fortuné · amélioration, sécurité, satisfaction"};
 
 let RS_TAB="theme",RS_SUJ="";
-const gl=c=>`<div style="flex:0 0 auto">${dotsHTML(c,"sm")}</div>`;
+const gl=c=>c?`<div style="flex:0 0 auto">${dotsHTML(c,"sm")}</div>`:"";
 const rcard=(c,body)=>`<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 12px;margin-bottom:8px;border-radius:12px;border:1px solid rgba(244,169,66,.22);background:rgba(244,169,66,.04)">${gl(c)}<div style="flex:1;font-size:13px;line-height:1.45;color:var(--text)">${body}</div></div>`;
 const sacLines=x=>`<div><b>Offrande :</b> ${escHTML(x.give)}</div><div><b>À donner à :</b> ${escHTML(x.to)}</div><div><b>Quand :</b> ${escHTML(x.day)}, ${escHTML(x.time)}</div>`;
 const SRC="";
 const DISC=`<p style="font-size:11px;color:var(--text3);margin-top:6px">Ces pratiques relèvent de la tradition et de la croyance. Elles ne remplacent jamais un médecin.</p>`;
 
+window.__rsSac=RS_SAC;window.__sacLines=sacLines;
 window.showRecettes=function(tab){
   if(tab)RS_TAB=tab;
   if(RS_TAB==="theme"&&!state.chart)RS_TAB="sac";
-  const tabs=[["theme","Pour ce thème"],["sac","Sacrifices des figures"],["rec","Recettes du livre"],["sec","Secrets"],["jours","Jours et heures"],["car","Caractères"]];
+  const tabs=[["theme","Pour ce thème"],["sac","Sacrifices des figures"],["rec","Recettes du livre"],["sec","Secrets"],["jours","Jours et heures"],["car","Caractères"],["chance","Réparer la chance"],["vie","Vie sans issue"],["ennemis","Ennemis et envoûtement"],["temps","Temps et jours"],["engendre","Figures qui engendrent"],["methode","Méthode du livre"]];
   let h=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${tabs.filter(t=>t[0]!=="theme"||state.chart).map(([k,l])=>`<button class="btn btn-sm ${RS_TAB===k?"btn-primary":"btn-secondary"}" style="width:auto;flex:0 0 auto" onclick="__rsTab('${k}')">${l}</button>`).join("")}</div>`;
   const chips=list=>`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${["",...list].map(s=>`<button class="btn btn-sm ${RS_SUJ===s?"btn-primary":"btn-ghost"}" style="width:auto;flex:0 0 auto;font-size:11px" onclick='window.__rsSuj(${JSON.stringify(s)})'>${s?escHTML(s):"Tous les sujets"}</button>`).join("")}</div>`;
   const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
@@ -2666,6 +3060,7 @@ window.showRecettes=function(tab){
     const at=id=>state.chart.find(e=>e.houseId===id).code;
     h+=`<p style="font-size:12.5px;color:var(--text2);margin-bottom:8px">Sacrifice propre aux figures principales de ton thème, puis les recettes du livre qui correspondent à une figure dans sa maison.</p>`;
     [[1,"Figure qui dirige (M1)"],[15,"Figure du juge (M15)"]].forEach(([k,l])=>{const c=at(k),x=RS_SAC[c];if(x)h+=rcard(c,`<div style="color:var(--gold2);margin-bottom:4px"><b>${l} : ${escHTML(fnm(c))}</b></div>${sacLines(x)}`);});
+    if([1,2,3,4,5,6,7,8].every(k=>at(k)[0]==="1"))h+=`<div style="padding:10px 12px;margin-bottom:10px;border-radius:12px;border:1px solid rgba(220,80,60,.5);background:rgba(220,80,60,.08);font-size:13px;line-height:1.5"><b style="color:#e8806c">⚠ Danger : toutes les portes du feu sont ouvertes (M1 à M8)</b><div style="margin-top:4px;color:var(--text2)">Risque sérieux, parfois le décès ou un accident très grave. Voir la solution dans Secrets › Protection.</div><button class="btn btn-sm btn-secondary" style="width:auto;margin-top:8px" onclick="__rsTab('sec')">Voir la solution</button></div>`;
     const found=RS_REC.filter(r=>at(r.h)===r.f);
     h+=`<div class="eyebrow" style="margin:12px 0 6px">Recettes qui s'appliquent à ce thème</div>`;
     h+=found.length?found.map(r=>rcard(r.f,`<b>${escHTML(fnm(r.f))}</b> <small style="color:var(--text3)">· M${r.h} · ${escHTML(r.s)}</small>${r.give?`<div><b>Offrande :</b> ${escHTML(r.give)}</div>`:""}<div style="color:var(--text2)">${escHTML(fsub(r.t))}</div>`)).join(""):`<p style="font-size:12.5px;color:var(--text2)">Aucune recette du livre ne correspond exactement à une figure de ce thème dans sa maison.</p>`;
@@ -2679,7 +3074,19 @@ window.showRecettes=function(tab){
     subs.filter(s=>!RS_SUJ||s===RS_SUJ).forEach(s=>{h+=`<div class="eyebrow" style="margin:10px 0 6px">${escHTML(s)}</div>`;RS_REC.filter(r=>r.s===s).forEach(r=>{h+=rcard(r.f,`<b>${escHTML(fnm(r.f))}</b> <small style="color:var(--text3)">· M${r.h}</small>${r.give?`<div><b>Offrande :</b> ${escHTML(r.give)}</div>`:""}<div style="color:var(--text2)">${escHTML(fsub(r.t))}</div>`);});});
   }else if(RS_TAB==="sec"){
     const subs=uniq(RS_SEC.map(r=>r.s));h+=chips(subs);
-    subs.filter(s=>!RS_SUJ||s===RS_SUJ).forEach(s=>{h+=`<div class="eyebrow" style="margin:10px 0 6px">${escHTML(s)}</div>`;RS_SEC.filter(r=>r.s===s).forEach(r=>{h+=rcard(r.f,`<b>${escHTML(r.ti)}</b> <small style="color:var(--text3)">· ${escHTML(fnm(r.f))}</small><div style="color:var(--text2);margin-top:3px">${escHTML(fsub(r.st))}</div>${r.sac?`<div style="margin-top:3px"><b>Sacrifice :</b> ${escHTML(r.sac)}</div>`:""}${r.note?`<div style="margin-top:3px;color:var(--gold3)">${escHTML(r.note)}</div>`:""}`);});});
+    subs.filter(s=>!RS_SUJ||s===RS_SUJ).forEach(s=>{h+=`<div class="eyebrow" style="margin:10px 0 6px">${escHTML(s)}</div>`;RS_SEC.filter(r=>r.s===s).forEach(r=>{h+=rcard(r.f,`<b>${escHTML(fsub(r.ti))}</b>${r.f?` <small style="color:var(--text3)">· ${escHTML(fnm(r.f))}</small>`:""}<div style="color:var(--text2);margin-top:3px">${escHTML(fsub(r.st))}</div>${r.sac?`<div style="margin-top:3px"><b>Sacrifice :</b> ${escHTML(r.sac)}</div>`:""}${r.note?`<div style="margin-top:3px;color:var(--gold3)">${escHTML(r.note)}</div>`:""}`);});});
+  }else if(RS_TAB==="methode"){
+    h+=methodeHTML();
+  }else if(RS_TAB==="engendre"){
+    h+=engendreHTML();
+  }else if(RS_TAB==="temps"){
+    h+=tempsHTML();
+  }else if(RS_TAB==="ennemis"){
+    h+=ennemisHTML();
+  }else if(RS_TAB==="vie"){
+    h+=vieHTML();
+  }else if(RS_TAB==="chance"){
+    h+=chanceHTML();
   }else if(RS_TAB==="jours"){
     h+=`<p style="font-size:12.5px;color:var(--text2);margin-bottom:8px">Figure qui gouverne le matin et le soir de chaque jour.</p>`;
     h+=RS_JOURS.map(([j,m,s])=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(244,169,66,.15)"><b style="flex:0 0 84px;color:var(--gold2)">${j}</b><div style="flex:1;display:flex;gap:14px;font-size:12.5px"><span>${dotsHTML(m,"sm")} Matin : ${escHTML(fnm(m))}</span><span>${dotsHTML(s,"sm")} Soir : ${escHTML(fnm(s))}</span></div></div>`).join("");
@@ -2687,6 +3094,7 @@ window.showRecettes=function(tab){
     h+=`<p style="font-size:12.5px;color:var(--text2);margin-bottom:8px">Reconnaître les personnes qui ressemblent aux figures.</p>`;
     h+=BOOK_ORDER.filter(c=>RS_CAR[c]).map(c=>rcard(c,`<b>${escHTML(fnm(c))}</b><div style="color:var(--text2)">Quelqu'un de ${escHTML(RS_CAR[c])}</div>`)).join("");
   }
+  if(RS_TAB==="sec"){h+=`<div class="eyebrow" style="margin:14px 0 6px">Arbres des figures (deux par figure, d'après le recueil)</div>`+[["1121", "djala ; n'zèrènidjè djatigui faga"], ["1222", "sana ; gounan"], ["2111", "djoula sonkalani ; sébé"], ["2212", "toro ; dougalen"], ["1111", "zongnè ; tièkala"], ["1212", "n'gagnaka ; souroukou n'tomono"], ["2122", "gabablen ; foronto"], ["2221", "koronifing ; n'gokou"], ["1122", "aladjo ; congo sirani"], ["1221", "zaban ; sira"], ["2112", "gouélé ; n'diliki"], ["2211", "n'goundjè ; zèguènè"], ["1211", "fogofogo ; si"], ["2121", "dougalen ; chou toro"], ["1112", "zimini ; herbe dans un puits"], ["2222", "n'tomi ; sounsounfing"]].map(([c,a])=>rcard(c,`<b>${escHTML(fnm(c))}</b><div style="color:var(--text2)">${escHTML(a)}</div>`)).join("");}
   h+=SRC+DISC;
   $id("recettesRoot").innerHTML=h;
   showPage("recettes");
@@ -2916,7 +3324,7 @@ window.delMatch=function(id){matchSave(matchDB().filter(x=>x.id!==id));showMatch
 </script>
 <script>
 /* ════════════════════════════════════════════════════════════════
-   RAMLOU v1.8.1 — À propos, export WhatsApp vers Meta IA · v1.8 — Lexique Latourou · v1.7 — Apprendre la géomancie · Langues (français / wolof / arabe)
+   RAMLOU v1.8.2 — Recettes : Réparer la chance · v1.8.1 — À propos, export WhatsApp vers Meta IA · v1.8 — Lexique Latourou · v1.7 — Apprendre la géomancie · Langues (français / wolof / arabe)
 ════════════════════════════════════════════════════════════════ */
 (function(){
 const $id=id=>document.getElementById(id);
@@ -3003,6 +3411,12 @@ window.__lAdd=addPair;
    Traduction de l'interface (menus, boutons, titres). Les textes longs
    (lectures, livre, glossaire, cours) restent en français. */
 const D={
+"Méthode du livre":["Yoon bu téere bi","طريقة الكتاب"],
+"Figures qui engendrent":["Nataal yu jur","الأشكال المولِّدة"],
+"Temps et jours":["Jamono ak bés yi","الزمن والأيام"],
+"Ennemis et envoûtement":["Bañ ak sàcc ak nitu jaxase","الأعداء والسحر"],
+"Vie sans issue":["Dund bu amul mbir","حياة بلا مخرج"],
+"🍀 Réparer la chance":["🍀 Jëfandikoo ngir yeesal wërsëg","🍀 إصلاح الحظ"],"Réparer la chance":["Yeesal wërsëg","إصلاح الحظ"],
 "À propos de Ramlou":["Ci mbiri Ramlou","حول رملو"],"À propos":["Ci mbiri app bi","حول التطبيق"],"Version, contenu et conseils d'utilisation":["Wersiyoŋ, li ci biir ak naka lañuy jëfandikoo","الإصدار والمحتوى ونصائح الاستخدام"],"WhatsApp · Meta IA":["WhatsApp · Meta IA","واتساب · Meta IA"],"Fermer":["Tëj","إغلاق"],
 "📜 Lexique Latourou":["📜 Téereb Latourou","📜 معجم لاتورو"],"📜 Chaklas du Lexique Latourou":["📜 Chaklay Téereb Latourou","📜 شكلات معجم لاتورو"],"📜 Véracité du thème (Lexique Latourou)":["📜 Dëggu ramli bi (Téereb Latourou)","📜 صدق الطالع (معجم لاتورو)"],
 "Accueil":["Kër","الرئيسية"],"Tracer":["Rëdd","ارسم"],"Cahier":["Kayé","الدفتر"],"Chapelet":["Kurus","السبحة"],"Biblioth.":["Bibliyoték","المكتبة"],"Bibliothèque":["Bibliyoték","المكتبة"],
@@ -3200,6 +3614,5 @@ function latPromptText(){
 })();
 
 </script>
-<script>if("serviceWorker" in navigator&&location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </body>
 </html>
