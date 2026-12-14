@@ -2465,7 +2465,7 @@ async function copyExport(show){
 }
 function openExt(url){const w=window.open(url,"_blank");if(!w)location.href=url;}
 async function exportChatGPT(){
-  const text=document.getElementById("exportTA").value;
+  const text=WA_INDEP+document.getElementById("exportTA").value;
   const sh=await shareChart(true);
   if(sh==="shared"){exportMsg("Partagé : choisissez ChatGPT dans la liste.");return;}
   if(sh==="cancel"){exportMsg("Partage annulé.");return;}
