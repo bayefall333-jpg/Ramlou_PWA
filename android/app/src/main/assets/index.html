@@ -3072,10 +3072,9 @@ window.__rsSac=RS_SAC;window.__sacLines=sacLines;
 /* ─── Recettes : mariage, sirou, vérification du tirage (enseignement de Baye) ─── */
 /* Maison natale d'une figure (taskinou) : Feu=2, Air=7, Eau=4, Terre=8 pour chaque ligne à un point, moins 16 tant que > 16 (0 → 16). */
 const maisonNatale=c=>wBz(c)%16||16;
-/* Mariage : maisons natales des bonnes et des mauvaises figures.
-   La maison 11 figure dans les deux listes : à confirmer avec Baye, il suffit de la retirer de l'une des deux. */
+/* Mariage : maisons natales des bonnes et des mauvaises figures (la maison 11 est bonne, confirmé par Baye). */
 const MARIAGE_BONNES=[3,8,11,12,15];
-const MARIAGE_MAUVAISES=[2,4,6,7,11,13,14,16];
+const MARIAGE_MAUVAISES=[2,4,6,7,13,14,16];
 /* Natures pour le sirou, d'après le tableau dessiné par Baye (1112 est Eau et 2112 est Air ici). */
 const SIROU_EL={"2222":"Feu","1121":"Feu","1122":"Feu","1222":"Feu","1111":"Eau","1112":"Eau","1212":"Eau","2212":"Eau","2111":"Air","2112":"Air","2121":"Air","2122":"Air","1211":"Terre","1221":"Terre","2211":"Terre","2221":"Terre"};
 function msvHTML(){
