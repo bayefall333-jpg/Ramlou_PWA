@@ -2,13 +2,23 @@ package com.ramlou.geo;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends Activity {
     private WebView web;
@@ -23,6 +33,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // La WebView n'implémente pas navigator.share : on fournit un partage natif.
+        web.addJavascriptInterface(new ShareBridge(), "RamlouAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -44,6 +56,44 @@ public class MainActivity extends Activity {
             }
         });
         if (b == null) web.loadUrl("file:///android_asset/index.html"); else web.restoreState(b);
+    }
+
+    /** Pont JS : window.RamlouAndroid.shareImage(base64Png, texte, titre). */
+    private class ShareBridge {
+        @JavascriptInterface
+        public boolean shareImage(String base64, String text, String title) {
+            try {
+                byte[] png = Base64.decode(base64, Base64.DEFAULT);
+                File dir = ShareProvider.shareDir(MainActivity.this);
+                File[] old = dir.listFiles();
+                if (old != null) for (File o : old) o.delete();
+                File f = new File(dir, "theme-geomancie.png");
+                try (FileOutputStream out = new FileOutputStream(f)) { out.write(png); }
+                final Uri uri = ShareProvider.uriFor(MainActivity.this, f);
+                final Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("image/png");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                if (text != null && !text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
+                if (title != null && !title.isEmpty()) send.putExtra(Intent.EXTRA_SUBJECT, title);
+                send.setClipData(ClipData.newRawUri("theme-geomancie.png", uri));
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                final Intent chooser = Intent.createChooser(send, "Partager le thème");
+                // WhatsApp standard uniquement : on retire WhatsApp Business de la liste.
+                List<ComponentName> excl = new ArrayList<>();
+                for (ResolveInfo ri : getPackageManager().queryIntentActivities(send, 0)) {
+                    if ("com.whatsapp.w4b".equals(ri.activityInfo.packageName))
+                        excl.add(new ComponentName(ri.activityInfo.packageName, ri.activityInfo.name));
+                }
+                if (!excl.isEmpty())
+                    chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, excl.toArray(new ComponentName[0]));
+                runOnUiThread(() -> {
+                    try { startActivity(chooser); } catch (Exception ignored) { }
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
