@@ -3089,7 +3089,7 @@ function msvHTML(){
     ${P("Figure de <b>feu</b> : cela répondra à merveille, même sans sortir de sacrifice. Figure d'<b>air</b> ou d'<b>eau</b> : pour que cela réponde, il faut sortir un sacrifice, un bélier tout noir à immoler, et donner la viande aux nécessiteux. Figure de <b>terre</b> : laisser ce nom, cela ne répondra jamais.")}
   </div>
   <div class="card"><span class="eyebrow">✅ Vérification du tirage</span>
-    ${P("Tracer avec application et concentration, puis regarder si le thème répond bien à la question. Coupler <b>M3 et M5</b>, puis <b>M11 et M14</b>. Si la figure qui sort se trouve dans le thème, le thème t'autorise à croire ce qu'il te prédit.")}
+    ${P("Tracer avec application et concentration, puis regarder si le thème répond bien à la question. Coupler <b>M3 et M5</b>, puis <b>M11 et M14</b>, puis coupler les deux figures obtenues. Si la figure qui sort se trouve dans le thème, le thème t'autorise à croire ce qu'il te prédit.")}
   </div>`;
   if(!state.chart)return regles+P("Dresse ou ouvre un thème, puis reviens ici : les couplages se calculent automatiquement.");
   const at=id=>state.chart.find(e=>e.houseId===id).code;
@@ -3115,14 +3115,12 @@ function msvHTML(){
     :verdict(null,`Figure ${el==="Air"?"d'<b>air</b>":"d'<b>eau</b>"} : pour que cela réponde, sortir en sacrifice un bélier tout noir, l'immoler et donner la viande aux nécessiteux.`);
   h+=`<div class="card"><span class="eyebrow">🧪 Sirou ou recette sur ce thème</span>
     ${row("M5+M8+M11+M16",fig(s))}${row("Nature",el)}${vs}</div>`;
-  /* Vérification */
-  const x=add(at(3),at(5)),y=add(at(11),at(14)),ox=ou(x),oy=ou(y);
-  const pres=o=>o.length?`<span style="color:#7dcf96">présente en ${o.join(", ")}</span>`:`<span style="color:#e8806c">absente du thème</span>`;
-  const vv=ox.length&&oy.length?verdict(true,"Les deux figures sont dans le thème : <b>le thème t'autorise à croire ce qu'il te prédit</b>.")
-    :ox.length||oy.length?verdict(null,"Une seule des deux figures est dans le thème : autorisation partielle, à relire avec attention.")
-    :verdict(false,"Aucune des deux figures n'est dans le thème : <b>le tirage ne donne pas l'autorisation</b>. Retracer avec concentration.");
+  /* Vérification : (M3+M5) + (M11+M14) donne une seule figure, cherchée dans le thème */
+  const x=add(at(3),at(5)),y=add(at(11),at(14)),v=add(x,y),ov=ou(v);
+  const vv=ov.length?verdict(true,`La figure est dans le thème (${ov.join(", ")}) : <b>le thème t'autorise à croire ce qu'il te prédit</b>.`)
+    :verdict(false,"La figure n'est pas dans le thème : <b>le tirage ne donne pas l'autorisation</b>. Retracer avec application et concentration.");
   h+=`<div class="card"><span class="eyebrow">✅ Vérification de ce tirage</span>
-    ${row("M3 + M5",fig(x)+" · "+pres(ox))}${row("M11 + M14",fig(y)+" · "+pres(oy))}${vv}</div>`;
+    ${row("M3 + M5",fig(x))}${row("M11 + M14",fig(y))}${row("Résultat final",fig(v))}${row("Dans le thème",ov.length?ov.join(", "):"absente")}${vv}</div>`;
   return h+regles;
 }
 window.showRecettes=function(tab){
