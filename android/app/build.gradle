@@ -1,0 +1,54 @@
+plugins { id 'com.android.application' }
+
+// Clé de signature release : lue depuis android/keystore.properties (jamais dans Git).
+// Voir android/keystore.properties.example et android/README.md.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+    namespace = 'com.ramlou.geo'
+    compileSdk = 34
+    defaultConfig {
+        applicationId = 'com.ramlou.geo'
+        minSdk = 24
+        targetSdk = 34
+        // À augmenter à CHAQUE nouvelle version, sinon Android refuse la mise à jour.
+        versionCode = 186
+        versionName = '1.8.6'
+    }
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile = rootProject.file(keystoreProps['storeFile'])
+                storePassword = keystoreProps['storePassword']
+                keyAlias = keystoreProps['keyAlias']
+                keyPassword = keystoreProps['keyPassword']
+            }
+            // v1 (JAR) + v2 + v3 : accepté par tous les installateurs et toutes les versions d'Android.
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = false
+            if (keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.release
+            }
+        }
+        debug {
+            // Une version de test (bouton Run d'Android Studio) s'installe à côté
+            // de la vraie appli au lieu d'entrer en conflit de signature avec elle.
+            applicationIdSuffix = '.debug'
+            versionNameSuffix = '-debug'
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
