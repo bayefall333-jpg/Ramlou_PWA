@@ -16,8 +16,8 @@ android {
         minSdk = 24
         targetSdk = 34
         // À augmenter à CHAQUE nouvelle version, sinon Android refuse la mise à jour.
-        versionCode = 188
-        versionName = '1.8.8'
+        versionCode = 189
+        versionName = '1.8.9'
     }
     signingConfigs {
         release {
