@@ -2843,7 +2843,7 @@ function methodeHTML(){
   h+=`<div class="card"><span class="eyebrow">Pour corriger un mauvais résultat</span><p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Écrire la figure du résultat autant de fois que son nombre (par exemple une figure de code 2211 s'écrit 2211 fois), recueillir le nassi, le mettre dans une boîte et le chauffer jusqu'à évaporation complète, pendant plusieurs jours (5, 6 ou 7 selon le cas). On peut aussi mélanger le nassi à du lait frais pour le boire et se laver.</p></div>`;
   return h;
 }
-const APP_VERSION="1.8.5";
+const APP_VERSION="1.8.6";
 function openAbout(){
   const nb=(typeof LIVRE!=="undefined")?LIVRE.length:0;
   const li=a=>a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("");
@@ -3069,10 +3069,66 @@ const SRC="";
 const DISC=`<p style="font-size:11px;color:var(--text3);margin-top:6px">Ces pratiques relèvent de la tradition et de la croyance. Elles ne remplacent jamais un médecin.</p>`;
 
 window.__rsSac=RS_SAC;window.__sacLines=sacLines;
+/* ─── Recettes : mariage, sirou, vérification du tirage (enseignement de Baye) ─── */
+/* Maison natale d'une figure (taskinou) : Feu=2, Air=7, Eau=4, Terre=8 pour chaque ligne à un point, moins 16 tant que > 16 (0 → 16). */
+const maisonNatale=c=>wBz(c)%16||16;
+/* Mariage : maisons natales des bonnes et des mauvaises figures.
+   La maison 11 figure dans les deux listes : à confirmer avec Baye, il suffit de la retirer de l'une des deux. */
+const MARIAGE_BONNES=[3,8,11,12,15];
+const MARIAGE_MAUVAISES=[2,4,6,7,11,13,14,16];
+/* Natures pour le sirou, d'après le tableau dessiné par Baye (1112 est Eau et 2112 est Air ici). */
+const SIROU_EL={"2222":"Feu","1121":"Feu","1122":"Feu","1222":"Feu","1111":"Eau","1112":"Eau","1212":"Eau","2212":"Eau","2111":"Air","2112":"Air","2121":"Air","2122":"Air","1211":"Terre","1221":"Terre","2211":"Terre","2221":"Terre"};
+function msvHTML(){
+  const P=t=>`<p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">${t}</p>`;
+  const regles=`<div class="card"><span class="eyebrow">💍 Connaître un bon mariage</span>
+    ${P("Après les 16 maisons, coupler la <b>maison 2 et la maison 7</b>, puis la <b>maison 3 et la maison 14</b>. Coupler les deux figures obtenues pour avoir le résultat final.")}
+    ${P(`Le résultat est bon si sa maison natale est la maison ${MARIAGE_BONNES.join(", ")}. Il n'est pas bon si sa maison natale est la maison ${MARIAGE_MAUVAISES.join(", ")}. Ces mêmes figures servent aussi quand on recherche l'issue d'un projet.`)}
+  </div>
+  <div class="card"><span class="eyebrow">🧪 Le sirou ou la recette va-t-il répondre ?</span>
+    ${P("Coupler les figures des maisons <b>M5 + M8 + M11 + M16</b>.")}
+    ${P("Figure de <b>feu</b> : cela répondra à merveille, même sans sortir de sacrifice. Figure d'<b>air</b> ou d'<b>eau</b> : pour que cela réponde, il faut sortir un sacrifice, un bélier tout noir à immoler, et donner la viande aux nécessiteux. Figure de <b>terre</b> : laisser ce nom, cela ne répondra jamais.")}
+  </div>
+  <div class="card"><span class="eyebrow">✅ Vérification du tirage</span>
+    ${P("Tracer avec application et concentration, puis regarder si le thème répond bien à la question. Coupler <b>M3 et M5</b>, puis <b>M11 et M14</b>. Si la figure qui sort se trouve dans le thème, le thème t'autorise à croire ce qu'il te prédit.")}
+  </div>`;
+  if(!state.chart)return regles+P("Dresse ou ouvre un thème, puis reviens ici : les couplages se calculent automatiquement.");
+  const at=id=>state.chart.find(e=>e.houseId===id).code;
+  const ou=c=>state.chart.filter(e=>e.code===c).map(e=>"M"+e.houseId);
+  const fig=c=>`<span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle">${dotsHTML(c,"sm")}<b>${escHTML(fnm(c))}</b></span>`;
+  const row=(l,v)=>`<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(244,169,66,.12);font-size:12.5px"><span style="flex:0 0 120px;color:var(--text3)">${l}</span><span>${v}</span></div>`;
+  const verdict=(ok,t)=>`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.5;border:1px solid ${ok===true?"rgba(125,207,150,.5)":ok===false?"rgba(220,80,60,.5)":"rgba(244,169,66,.4)"};background:${ok===true?"rgba(125,207,150,.08)":ok===false?"rgba(220,80,60,.08)":"rgba(244,169,66,.06)"}">${t}</div>`;
+  /* Mariage */
+  const a=add(at(2),at(7)),b=add(at(3),at(14)),r=add(a,b),n=maisonNatale(r);
+  const bon=MARIAGE_BONNES.includes(n),mauv=MARIAGE_MAUVAISES.includes(n);
+  const vm=bon&&mauv?verdict(null,`Maison natale M${n} : elle est dans les deux listes, le verdict reste à préciser.`)
+    :bon?verdict(true,`Maison natale M${n} : <b>bon mariage</b>.`)
+    :mauv?verdict(false,`Maison natale M${n} : <b>mariage pas bon</b>.`)
+    :verdict(null,`Maison natale M${n} : ni dans les bonnes ni dans les mauvaises.`);
+  const oR=ou(r);
+  let h=`<div class="card"><span class="eyebrow">💍 Mariage sur ce thème</span>
+    ${row("M2 + M7",fig(a))}${row("M3 + M14",fig(b))}${row("Résultat final",fig(r))}
+    ${row("Dans le thème",oR.length?oR.join(", "):"absente")}${vm}</div>`;
+  /* Sirou */
+  const s=add(at(5),at(8),at(11),at(16)),el=SIROU_EL[s];
+  const vs=el==="Feu"?verdict(true,"Figure de <b>feu</b> : cela va répondre à merveille, même sans sacrifice.")
+    :el==="Terre"?verdict(false,"Figure de <b>terre</b> : laisse ce nom, cela ne va jamais répondre.")
+    :verdict(null,`Figure ${el==="Air"?"d'<b>air</b>":"d'<b>eau</b>"} : pour que cela réponde, sortir en sacrifice un bélier tout noir, l'immoler et donner la viande aux nécessiteux.`);
+  h+=`<div class="card"><span class="eyebrow">🧪 Sirou ou recette sur ce thème</span>
+    ${row("M5+M8+M11+M16",fig(s))}${row("Nature",el)}${vs}</div>`;
+  /* Vérification */
+  const x=add(at(3),at(5)),y=add(at(11),at(14)),ox=ou(x),oy=ou(y);
+  const pres=o=>o.length?`<span style="color:#7dcf96">présente en ${o.join(", ")}</span>`:`<span style="color:#e8806c">absente du thème</span>`;
+  const vv=ox.length&&oy.length?verdict(true,"Les deux figures sont dans le thème : <b>le thème t'autorise à croire ce qu'il te prédit</b>.")
+    :ox.length||oy.length?verdict(null,"Une seule des deux figures est dans le thème : autorisation partielle, à relire avec attention.")
+    :verdict(false,"Aucune des deux figures n'est dans le thème : <b>le tirage ne donne pas l'autorisation</b>. Retracer avec concentration.");
+  h+=`<div class="card"><span class="eyebrow">✅ Vérification de ce tirage</span>
+    ${row("M3 + M5",fig(x)+" · "+pres(ox))}${row("M11 + M14",fig(y)+" · "+pres(oy))}${vv}</div>`;
+  return h+regles;
+}
 window.showRecettes=function(tab){
   if(tab)RS_TAB=tab;
   if(RS_TAB==="theme"&&!state.chart)RS_TAB="sac";
-  const tabs=[["theme","Pour ce thème"],["sac","Sacrifices des figures"],["rec","Recettes du livre"],["sec","Secrets"],["jours","Jours et heures"],["car","Caractères"],["chance","Réparer la chance"],["vie","Vie sans issue"],["ennemis","Ennemis et envoûtement"],["temps","Temps et jours"],["engendre","Figures qui engendrent"],["methode","Méthode du livre"]];
+  const tabs=[["theme","Pour ce thème"],["msv","Mariage, sirou, vérification"],["sac","Sacrifices des figures"],["rec","Recettes du livre"],["sec","Secrets"],["jours","Jours et heures"],["car","Caractères"],["chance","Réparer la chance"],["vie","Vie sans issue"],["ennemis","Ennemis et envoûtement"],["temps","Temps et jours"],["engendre","Figures qui engendrent"],["methode","Méthode du livre"]];
   let h=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${tabs.filter(t=>t[0]!=="theme"||state.chart).map(([k,l])=>`<button class="btn btn-sm ${RS_TAB===k?"btn-primary":"btn-secondary"}" style="width:auto;flex:0 0 auto" onclick="__rsTab('${k}')">${l}</button>`).join("")}</div>`;
   const chips=list=>`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${["",...list].map(s=>`<button class="btn btn-sm ${RS_SUJ===s?"btn-primary":"btn-ghost"}" style="width:auto;flex:0 0 auto;font-size:11px" onclick='window.__rsSuj(${JSON.stringify(s)})'>${s?escHTML(s):"Tous les sujets"}</button>`).join("")}</div>`;
   const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
@@ -3095,6 +3151,8 @@ window.showRecettes=function(tab){
   }else if(RS_TAB==="sec"){
     const subs=uniq(RS_SEC.map(r=>r.s));h+=chips(subs);
     subs.filter(s=>!RS_SUJ||s===RS_SUJ).forEach(s=>{h+=`<div class="eyebrow" style="margin:10px 0 6px">${escHTML(s)}</div>`;RS_SEC.filter(r=>r.s===s).forEach(r=>{h+=rcard(r.f,`<b>${escHTML(fsub(r.ti))}</b>${r.f?` <small style="color:var(--text3)">· ${escHTML(fnm(r.f))}</small>`:""}<div style="color:var(--text2);margin-top:3px">${escHTML(fsub(r.st))}</div>${r.sac?`<div style="margin-top:3px"><b>Sacrifice :</b> ${escHTML(r.sac)}</div>`:""}${r.note?`<div style="margin-top:3px;color:var(--gold3)">${escHTML(r.note)}</div>`:""}`);});});
+  }else if(RS_TAB==="msv"){
+    h+=msvHTML();
   }else if(RS_TAB==="methode"){
     h+=methodeHTML();
   }else if(RS_TAB==="engendre"){
