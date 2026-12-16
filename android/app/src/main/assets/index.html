@@ -2433,8 +2433,14 @@ async function prepareChartImage(){
   document.getElementById("exportPreview").innerHTML=`<img id="exportImg" alt="Charte du thème" src="${c.toDataURL("image/png")}" style="width:100%;display:block;border-radius:8px;background:#fff;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto"/>`;
   exportBlob=await new Promise(r=>c.toBlob(r,"image/png"));
 }
+function blobToBase64(b){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=ko;r.readAsDataURL(b);});}
 async function shareChart(withText){
   if(!exportBlob)return"none";
+  /* Appli Android : la WebView n'a pas navigator.share, on passe par le partage natif. */
+  if(window.RamlouAndroid&&RamlouAndroid.shareImage){
+    try{const b64=await blobToBase64(exportBlob);
+      if(RamlouAndroid.shareImage(b64,withText?document.getElementById("exportTA").value:"",state.title||"Thème"))return"shared";}catch{}
+  }
   const file=new File([exportBlob],"theme-geomancie.png",{type:"image/png"});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share(withText?{files:[file],text:document.getElementById("exportTA").value,title:state.title||"Thème"}:{files:[file]});return"shared";}
@@ -2851,7 +2857,7 @@ function methodeHTML(){
   h+=`<div class="card"><span class="eyebrow">Pour corriger un mauvais résultat</span><p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Écrire la figure du résultat autant de fois que son nombre (par exemple une figure de code 2211 s'écrit 2211 fois), recueillir le nassi, le mettre dans une boîte et le chauffer jusqu'à évaporation complète, pendant plusieurs jours (5, 6 ou 7 selon le cas). On peut aussi mélanger le nassi à du lait frais pour le boire et se laver.</p></div>`;
   return h;
 }
-const APP_VERSION="1.8.7";
+const APP_VERSION="1.8.8";
 function openAbout(){
   const nb=(typeof LIVRE!=="undefined")?LIVRE.length:0;
   const li=a=>a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("");
