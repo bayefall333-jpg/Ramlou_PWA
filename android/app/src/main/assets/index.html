@@ -283,6 +283,10 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
           <div class="hb-icon">📖</div>
           <div class="hb-text"><h3>Cahier du Géomancien</h3><p>Historique de vos thèmes tracés</p></div>
         </button>
+        <button class="home-btn" onclick="showHeures({off:0})">
+          <div class="hb-icon">🕰</div>
+          <div class="hb-text"><h3>Meilleures heures pour tracer</h3><p>Heures planétaires du jour, selon le sujet</p></div>
+        </button>
         <button class="home-btn" onclick="startMatch()">
           <div class="hb-icon">⚽</div>
           <div class="hb-text"><h3>Match de football</h3><p>Lecture du match, historique et réussite</p></div>
@@ -312,6 +316,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
 
     <!-- ═══════════════════════════════ TRACÉ ═══════════════════════════════ -->
     <div class="page" id="page-trace">
+      <div id="heureTrace"></div>
       <div class="card">
         <label class="field-label" for="themeTitle">Intitulé / Intention du thème</label>
         <input type="text" id="themeTitle" placeholder="ex. voyage, mariage, santé…"/>
@@ -398,6 +403,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
     <div class="page" id="page-livre"><div id="livreRoot"></div></div>
     <div class="page" id="page-recettes"><div id="recettesRoot"></div></div>
     <div class="page" id="page-match"><div id="matchRoot"></div></div>
+    <div class="page" id="page-heures"><div id="heuresRoot"></div></div>
     <div class="page" id="page-apprendre"><div id="apprendreRoot"></div></div>
     <div class="page" id="page-fullreading">
       <div class="card" id="frHeader"></div>
@@ -902,7 +908,7 @@ function toggleFeedback(){
 /* ════════════════════════════════════════════════════════════════
    NAVIGATION
 ════════════════════════════════════════════════════════════════ */
-const PAGE_TITLES={home:"Ramlou",recettes:"Recettes et secrets",match:"Match de football",apprendre:"Apprendre la géomancie",trace:"Tracer un thème",manual:"Saisie manuelle",result:"Thème dressé","full-reading":"Lecture complète",cahier:"Cahier du Géomancien",chapelet:"Chapelet",glossaire:"Bibliothèque"};
+const PAGE_TITLES={home:"Ramlou",heures:"Meilleures heures",recettes:"Recettes et secrets",match:"Match de football",apprendre:"Apprendre la géomancie",trace:"Tracer un thème",manual:"Saisie manuelle",result:"Thème dressé","full-reading":"Lecture complète",cahier:"Cahier du Géomancien",chapelet:"Chapelet",glossaire:"Bibliothèque"};
 const TAB_PAGES={home:"home",trace:"trace",cahier:"cahier",chapelet:"chapelet",glossaire:"glossaire"};
 
 function showPage(id){
@@ -2857,7 +2863,7 @@ function methodeHTML(){
   h+=`<div class="card"><span class="eyebrow">Pour corriger un mauvais résultat</span><p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Écrire la figure du résultat autant de fois que son nombre (par exemple une figure de code 2211 s'écrit 2211 fois), recueillir le nassi, le mettre dans une boîte et le chauffer jusqu'à évaporation complète, pendant plusieurs jours (5, 6 ou 7 selon le cas). On peut aussi mélanger le nassi à du lait frais pour le boire et se laver.</p></div>`;
   return h;
 }
-const APP_VERSION="1.8.8";
+const APP_VERSION="1.8.9";
 function openAbout(){
   const nb=(typeof LIVRE!=="undefined")?LIVRE.length:0;
   const li=a=>a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("");
@@ -3153,6 +3159,7 @@ window.showRecettes=function(tab){
     h+=found.length?found.map(r=>rcard(r.f,`<b>${escHTML(fnm(r.f))}</b> <small style="color:var(--text3)">· M${r.h} · ${escHTML(r.s)}</small>${r.give?`<div><b>Offrande :</b> ${escHTML(r.give)}</div>`:""}<div style="color:var(--text2)">${escHTML(fsub(r.t))}</div>`)).join(""):`<p style="font-size:12.5px;color:var(--text2)">Aucune recette du livre ne correspond exactement à une figure de ce thème dans sa maison.</p>`;
     const d=new Date(state.timestamp||Date.now()),j=RS_JOURS[d.getDay()];
     h+=`<div class="eyebrow" style="margin:12px 0 6px">Jour du tracé : ${j[0]}</div><p style="font-size:12.5px;color:var(--text)">Figure du matin : <b>${escHTML(fnm(j[1]))}</b> · figure du soir : <b>${escHTML(fnm(j[2]))}</b></p>`;
+    try{const V=CITIES[villeIdx()],P=planetaire(d,V[1],V[2]);h+=`<p style="font-size:12.5px;color:var(--text);margin-top:4px">Tracé à l'heure de <b>${P.heure}</b> (jour de ${P.jour}, ${V[0]}) · <a href="#" onclick="showHeures({off:0});return false" style="color:var(--gold2)">meilleures heures pour tracer</a></p>`;}catch(e){}
   }else if(RS_TAB==="sac"){
     h+=`<p style="font-size:12.5px;color:var(--text2);margin-bottom:8px">Le sacrifice de chaque figure : l'offrande, à qui la donner, et quand.</p>`;
     h+=BOOK_ORDER.map(c=>RS_SAC[c]?rcard(c,`<div style="color:var(--gold2);margin-bottom:4px"><b>${escHTML(fnm(c))}</b></div>${sacLines(RS_SAC[c])}`):"").join("");
@@ -3245,7 +3252,7 @@ function sun(date,lat,lon,rise){
 function planetaire(dt,lat,lon){
   const day0=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());let rise=sun(day0,lat,lon,true),base=day0;
   if(dt<rise){base=new Date(day0.getTime()-864e5);rise=sun(base,lat,lon,true);}
-  const st=sun(base,lat,lon,false),nxt=sun(new Date(base.getTime()+864e5),lat,lon,true);
+  let st=sun(base,lat,lon,false),nxt=sun(new Date(base.getFullYear(),base.getMonth(),base.getDate()+1),lat,lon,true);if(st<=rise)st=new Date(st.getTime()+864e5);if(nxt<=st)nxt=new Date(nxt.getTime()+864e5);
   const jour=DAYR[base.getDay()];let idx,deb,h;
   if(dt<st){h=(st-rise)/12;idx=Math.floor((dt-rise)/h);deb=new Date(rise.getTime()+idx*h);}
   else{h=(nxt-st)/12;const k=Math.floor((dt-st)/h);idx=12+k;deb=new Date(st.getTime()+k*h);}
@@ -3408,6 +3415,99 @@ window.openMatch=function(id){
   showPage("match");
 };
 window.delMatch=function(id){matchSave(matchDB().filter(x=>x.id!==id));showMatchHistory();};
+
+/* ─────────────── MEILLEURES HEURES POUR TRACER ───────────────
+   Heures planétaires (inégales) : le jour, du lever au coucher du soleil,
+   et la nuit, du coucher au lever suivant, sont chacun coupés en 12.
+   La 1re heure du jour appartient à la planète du jour, puis l'ordre chaldéen. */
+const HR_QUAL={Jupiter:[2,"très favorable","Grande fortune"],Vénus:[2,"très favorable","Petite fortune"],Soleil:[1,"favorable","Lumière, autorité"],Lune:[1,"favorable","Changement, déplacement"],Mercure:[1,"favorable","Parole, échanges"],Mars:[-2,"à éviter","Petite infortune"],Saturne:[-2,"à éviter","Grande infortune"]};
+/* Correspondances des planètes (jour, métal, encens), d'après le calculateur astrologique */
+const HR_META={Saturne:["🪐","Samedi","Plomb","storax, benjoin, musc, oud"],Jupiter:["⚡","Jeudi","Étain","ambre gris, safran, oud, camphre"],Mars:["⚔️","Mardi","Fer","euphorbe, clou de girofle, santal rouge"],Soleil:["☀️","Dimanche","Or","oud, santal, safran, aloès"],Vénus:["♀️","Vendredi","Cuivre","ambre gris, oud, santal blanc, safran"],Mercure:["☿️","Mercredi","Vif-argent","oliban, nard indien, santal blanc"],Lune:["🌙","Lundi","Argent","oud blanc, camphre, oliban"]};
+const HR_SUJ=[
+ ["general","Question générale",["Jupiter","Vénus","Soleil"]],
+ ["amour","Mariage et amour",["Vénus","Lune"]],
+ ["argent","Argent, commerce, richesse",["Jupiter","Mercure"]],
+ ["travail","Travail, chefs, autorité",["Soleil","Jupiter"]],
+ ["voyage","Voyage, absent, retour",["Lune","Mercure"]],
+ ["etudes","Études, écrits, nouvelles",["Mercure"]],
+ ["sante","Santé et guérison",["Soleil","Jupiter"]],
+ ["ennemis","Ennemis, procès, protection",["Mars","Saturne"]],
+ ["terre","Maison, terre, héritage",["Saturne","Lune"]],
+ ["match","Match et compétition",["Mars","Soleil"]]
+];
+const HR_KW=[["amour",/mari|amour|femme|mari[ée]|fian|époux|epoux|couple/i],["argent",/argent|commerce|riche|dette|vente|achat|affaire|business/i],["travail",/travail|emploi|boulot|chef|poste|patron|promotion/i],["voyage",/voyage|visa|absent|retour|départ|depart|partir/i],["etudes",/étude|etude|examen|école|ecole|concours|diplôme|diplome/i],["sante",/santé|sante|malad|guéri|gueri|hôpital|hopital/i],["ennemis",/ennemi|procès|proces|jugement|protection|sorcel|envoût|envout/i],["terre",/maison|terrain|terre|héritage|heritage|champ/i],["match",/match|foot|équipe|equipe|lutte|combat/i]];
+function hrSujetDe(t){const k=HR_KW.find(([,re])=>re.test(t||""));return k?k[0]:"general";}
+function hrJour(date,lat,lon){
+  const y=date.getFullYear(),m=date.getMonth(),d=date.getDate(),b=new Date(y,m,d),b1=new Date(y,m,d+1);
+  const r=sun(b,lat,lon,true);let s=sun(b,lat,lon,false);if(s<=r)s=new Date(s.getTime()+864e5);
+  let n=sun(b1,lat,lon,true);if(n<=s)n=new Date(n.getTime()+864e5);
+  const jour=DAYR[b.getDay()],hd=(s-r)/12,hn=(n-s)/12,L=[];
+  for(let i=0;i<24;i++){const nuit=i>=12,deb=new Date(nuit?s.getTime()+(i-12)*hn:r.getTime()+i*hd);L.push({i,nuit,deb,fin:new Date(deb.getTime()+(nuit?hn:hd)),pl:CHAL[(CHAL.indexOf(jour)+i)%7]});}
+  return{jour,b,lever:r,coucher:s,suivant:n,L};
+}
+function hrScore(pl,suj){const S=HR_SUJ.find(x=>x[0]===suj)||HR_SUJ[0],k=S[2].indexOf(pl);return(k===0?4:k>0?3:0)+HR_QUAL[pl][0]+(suj==="ennemis"&&(pl==="Mars"||pl==="Saturne")?2:0);}
+function hrMaintenant(lat,lon){const now=new Date();let J=hrJour(now,lat,lon);if(now<J.lever)J=hrJour(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1),lat,lon);return{J,h:J.L.find(x=>now>=x.deb&&now<x.fin)};}
+const HR={off:0,suj:null};
+const hrColor=pl=>HR_QUAL[pl][0]>=2?"#7fd18b":HR_QUAL[pl][0]>=1?"var(--gold2)":"#e8806c";
+window.showHeures=function(o){
+  if(o&&o.off!=null)HR.off=o.off;if(o&&o.suj)HR.suj=o.suj;
+  if(!HR.suj)HR.suj=hrSujetDe(state.title||"");
+  const vi=villeIdx(),V=CITIES[vi],now=new Date();
+  const base=new Date(now.getFullYear(),now.getMonth(),now.getDate()+HR.off);
+  const J=hrJour(base,V[1],V[2]),S=HR_SUJ.find(x=>x[0]===HR.suj)||HR_SUJ[0];
+  const cur=hrMaintenant(V[1],V[2]);
+  const jn=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"],dn=d=>`${jn[d.getDay()]} ${d.toLocaleDateString("fr-FR")}`;
+  const figs=pl=>Object.keys(PL).filter(c=>PL[c].indexOf(pl)>=0);
+  let h=`<div class="card"><span class="eyebrow">🕰 Meilleures heures pour tracer</span>
+    <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0 10px">Chaque heure du jour et de la nuit est gouvernée par une planète. On trace de préférence à l'heure de la planète du sujet, ou d'une fortune (Jupiter, Vénus). On évite les heures de Mars et de Saturne, sauf pour les ennemis, les procès et la protection.</p>
+    <label class="field-label">Ville où vous tracez</label>
+    <select onchange="__hrVille(this.value)" style="width:100%;padding:10px;border-radius:10px;background:var(--bg2,#151515);color:var(--text);border:1px solid rgba(244,169,66,.3)">${CITIES.map((c,i)=>`<option value="${i}" ${i===vi?"selected":""}>${c[0]}</option>`).join("")}</select>
+    <label class="field-label" style="margin-top:10px">Sujet de la question</label>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${HR_SUJ.map(([k,l])=>`<button class="btn btn-sm ${HR.suj===k?"btn-primary":"btn-ghost"}" style="width:auto;flex:0 0 auto;font-size:11px" onclick="showHeures({suj:'${k}'})">${l}</button>`).join("")}</div>
+    <p style="font-size:11.5px;color:var(--text3);margin-top:6px">Planète${S[2].length>1?"s":""} du sujet : ${S[2].map(p=>`${HR_META[p][0]} ${p}`).join(" · ")}</p>
+  </div>`;
+  if(cur.h){const p=cur.h.pl,q=HR_QUAL[p],sc=hrScore(p,HR.suj);
+    h+=`<div class="card" style="border:1px solid ${hrColor(p)}"><span class="eyebrow">Maintenant · ${V[0]}</span>
+      <div style="font-size:15px;margin:6px 0"><b>${HR_META[p][0]} Heure de ${p}</b> <small style="color:var(--text3)">${hhmm(cur.h.deb)} – ${hhmm(cur.h.fin)} · jour de ${cur.J.jour}</small></div>
+      <div style="font-size:13px;color:${hrColor(p)}"><b>${sc>=4?"Très bon moment pour ce sujet":sc>=2?"Bon moment pour tracer":sc>=0?"Moment moyen":"Moment à éviter pour tracer"}</b> <small style="color:var(--text3)">(${q[2]}, ${q[1]})</small></div>
+      ${sc>=2?`<div class="btn-row" style="margin-top:10px"><button class="btn btn-primary" onclick="startTracing()">✦ Tracer maintenant</button></div>`:""}</div>`;}
+  const fut=J.L.filter(x=>x.fin>now).map(x=>({...x,sc:hrScore(x.pl,HR.suj)})).filter(x=>x.sc>=2).sort((a,b)=>b.sc-a.sc||a.deb-b.deb).slice(0,5).sort((a,b)=>a.deb-b.deb);
+  h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px">
+      <button class="btn btn-sm btn-ghost" style="width:auto" onclick="showHeures({off:${HR.off-1}})">‹</button>
+      <span class="eyebrow" style="text-align:center">${HR.off===0?"Aujourd'hui":HR.off===1?"Demain":HR.off===-1?"Hier":""} ${dn(J.b)}<br><small style="color:var(--text3)">jour de ${J.jour} · lever ${hhmm(J.lever)} · coucher ${hhmm(J.coucher)}</small></span>
+      <button class="btn btn-sm btn-ghost" style="width:auto" onclick="showHeures({off:${HR.off+1}})">›</button></div>
+    <div class="eyebrow" style="margin:6px 0">Les meilleures heures pour « ${S[1]} »</div>
+    ${fut.length?fut.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;margin-bottom:6px;border-radius:10px;background:rgba(127,209,139,.08);border:1px solid rgba(127,209,139,.35);font-size:13px"><span><b>${hhmm(x.deb)} – ${hhmm(x.fin)}</b> ${x.nuit?"🌙":"☀"}</span><span>${HR_META[x.pl][0]} ${x.pl}${S[2].indexOf(x.pl)>=0?" · planète du sujet":""}</span></div>`).join(""):`<p style="font-size:12.5px;color:var(--text2)">Plus de bonne heure pour ce sujet sur cette journée : regardez le jour suivant.</p>`}
+  </div>`;
+  const tab=(lst,tit)=>`<div class="card"><span class="eyebrow">${tit}</span>${lst.map(x=>{const sc=hrScore(x.pl,HR.suj),past=x.fin<=now,isNow=now>=x.deb&&now<x.fin;
+    return`<div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid rgba(244,169,66,.12);font-size:12.5px;${past?"opacity:.45;":""}${isNow?"background:rgba(244,169,66,.12);border-radius:8px;":""}">
+      <span style="flex:0 0 24px;color:var(--text3)">${(x.i%12)+1}</span><span style="flex:0 0 96px">${hhmm(x.deb)} – ${hhmm(x.fin)}</span>
+      <span style="flex:1"><b>${HR_META[x.pl][0]} ${x.pl}</b>${isNow?" · <b style='color:var(--gold2)'>maintenant</b>":""}</span>
+      <span style="flex:0 0 auto;color:${sc>=4?"#7fd18b":sc>=2?"var(--gold2)":sc>=0?"var(--text2)":"#e8806c"}">${sc>=4?"★★":sc>=2?"★":sc>=0?"·":"✕"}</span></div>`;}).join("")}</div>`;
+  h+=tab(J.L.slice(0,12),`☀ Heures du jour (lever → coucher)`)+tab(J.L.slice(12),`🌙 Heures de la nuit (coucher → lever)`);
+  h+=`<div class="card"><span class="eyebrow">Les planètes et leurs figures</span>
+    <p style="font-size:11.5px;color:var(--text3);margin:4px 0 8px">★★ très bon pour ce sujet · ★ bon · · moyen · ✕ à éviter. Une figure est renforcée quand le thème est tracé à l'heure de sa planète.</p>
+    ${CHAL.map(p=>`<div style="padding:8px 0;border-bottom:1px solid rgba(244,169,66,.12);font-size:12.5px;line-height:1.5"><b style="color:${hrColor(p)}">${HR_META[p][0]} ${p}</b> <small style="color:var(--text3)">${HR_QUAL[p][2]} · ${HR_META[p][1]} · ${HR_META[p][2]}</small>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0">${figs(p).map(c=>`<span style="display:inline-flex;align-items:center;gap:4px">${dotsHTML(c,"sm")} ${escHTML(fnm(c))}</span>`).join("")}</div>
+      <div style="color:var(--text2)">Encens : ${HR_META[p][3]}</div></div>`).join("")}
+    <p style="font-size:11.5px;color:var(--text3);margin-top:8px">Heures calculées pour ${V[0]}, affichées à l'heure du téléphone.</p>
+  </div>${themeBackBtn()}`;
+  $id("heuresRoot").innerHTML=h;
+  showPage("heures");
+};
+/* Bandeau de l'heure planétaire sur la page Tracer */
+function hrBandeau(){
+  const el=$id("heureTrace");if(!el)return;
+  try{const V=CITIES[villeIdx()],c=hrMaintenant(V[1],V[2]);if(!c.h){el.innerHTML="";return;}
+    const p=c.h.pl,q=HR_QUAL[p];
+    el.innerHTML=`<div class="card" style="padding:10px 12px;border:1px solid ${hrColor(p)};display:flex;align-items:center;gap:10px;cursor:pointer" onclick="showHeures({off:0})">
+      <div style="font-size:22px">${HR_META[p][0]}</div><div style="flex:1;font-size:12.5px;line-height:1.45"><b>Heure de ${p}</b> jusqu'à ${hhmm(c.h.fin)} · <span style="color:${hrColor(p)}">${q[0]>0?"bon moment pour tracer":"heure à éviter, sauf ennemis et protection"}</span><div style="color:var(--text3)">Voir les meilleures heures ›</div></div></div>`;
+  }catch(e){el.innerHTML="";}
+}
+const _st=window.startTracing;
+window.startTracing=function(){_st();hrBandeau();};
+window.R16.hrJour=hrJour;window.R16.hrMaintenant=hrMaintenant;
+window.__hrVille=v=>{LS.set("ramlou_ville",+v);showHeures();};
 })();
 
 </script>
@@ -3513,6 +3613,7 @@ const D={
 "Entrer un thème déjà tracé":["Duggal ramli bu ñu rëddoon","أدخل طالعاً مرسوماً"],"Saisie manuelle des 4 mères":["Bind 4 ndey yi ak sa loxo","إدخال الأمهات الأربع يدوياً"],
 "Cahier du Géomancien":["Kayéb ramlikat bi","دفتر الرمّال"],"Historique de vos thèmes tracés":["Ramli yi nga rëddoon","سجل الطوالع المرسومة"],
 "Compteur de invocations":["Lim zikar yi","عدّاد الأذكار"],"Figures, maisons, références":["Nataal yi, kër yi, téere yi","الأشكال، البيوت، المراجع"],
+"Meilleures heures pour tracer":["Waxtu yu gën ngir rëdd","أفضل الساعات للرسم"],"Meilleures heures":["Waxtu yu gën","أفضل الساعات"],"Heures planétaires du jour, selon le sujet":["Waxtu biddiiw yi ci bés bi, ci mbir mi","الساعات الكوكبية لليوم حسب الموضوع"],
 "Match de football":["Matchu futbal","مباراة كرة القدم"],"Lecture du match, historique et réussite":["Firi match bi, li weesu ak li dëgg","قراءة المباراة والسجل ونسبة النجاح"],
 "Recettes et secrets":["Sarax ak mbóot","الوصفات والأسرار"],"Sacrifices des figures, jours et heures":["Saraxu nataal yi, bés ak waxtu","قرابين الأشكال، الأيام والساعات"],
 "Apprendre la géomancie":["Jàng ramli","تعلّم علم الرمل"],"Cours, figures, maisons et quiz":["Jàngale, nataal, kër ak laaj","دروس، أشكال، بيوت واختبار"],
