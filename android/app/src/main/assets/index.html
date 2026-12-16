@@ -5,6 +5,14 @@
 <script>/* APK : Cahier du Géomancien vide au premier lancement de cette version */try{if(!localStorage.getItem("ramlou_apk_vide_17")){localStorage.removeItem("geo:history");localStorage.removeItem("ramlou_matchs");localStorage.setItem("ramlou_apk_vide_17","1");}}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"/>
 <title>Ramlou</title>
+<meta name="theme-color" content="#0f1a1c"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Ramlou"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="apple-touch-icon" href="icons/icon-180.png"/>
+<link rel="icon" href="icons/icon-192.png"/>
 <style>
 :root{
   --bg:#03060b; --bg2:#0d1117; --bg3:#141b24; --bg4:#1a2535;
@@ -2843,7 +2851,7 @@ function methodeHTML(){
   h+=`<div class="card"><span class="eyebrow">Pour corriger un mauvais résultat</span><p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Écrire la figure du résultat autant de fois que son nombre (par exemple une figure de code 2211 s'écrit 2211 fois), recueillir le nassi, le mettre dans une boîte et le chauffer jusqu'à évaporation complète, pendant plusieurs jours (5, 6 ou 7 selon le cas). On peut aussi mélanger le nassi à du lait frais pour le boire et se laver.</p></div>`;
   return h;
 }
-const APP_VERSION="1.8.6";
+const APP_VERSION="1.8.7";
 function openAbout(){
   const nb=(typeof LIVRE!=="undefined")?LIVRE.length:0;
   const li=a=>a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("");
@@ -3689,5 +3697,6 @@ function latPromptText(){
 })();
 
 </script>
+<script>/* PWA : service worker seulement sur le web (pas dans l'APK, qui charge le fichier en file://) */if("serviceWorker" in navigator&&location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{}));}</script>
 </body>
 </html>
