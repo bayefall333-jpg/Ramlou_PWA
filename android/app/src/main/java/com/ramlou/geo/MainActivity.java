@@ -4,10 +4,14 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -58,8 +62,21 @@ public class MainActivity extends Activity {
         if (b == null) web.loadUrl("file:///android_asset/index.html"); else web.restoreState(b);
     }
 
-    /** Pont JS : window.RamlouAndroid.shareImage(base64Png, texte, titre). */
+    /** Pont JS : window.RamlouAndroid.shareImage(base64Png, texte, titre), printPage(titre). */
     private class ShareBridge {
+        /** Impression native (la WebView n'implémente pas window.print). */
+        @JavascriptInterface
+        public void printPage(String title) {
+            final String t = (title == null || title.isEmpty()) ? "Ramlou" : title;
+            runOnUiThread(() -> {
+                try {
+                    PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                    PrintDocumentAdapter ad = web.createPrintDocumentAdapter(t);
+                    pm.print(t, ad, new PrintAttributes.Builder().build());
+                } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public boolean shareImage(String base64, String text, String title) {
             try {
