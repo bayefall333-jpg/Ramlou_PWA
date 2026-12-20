@@ -311,10 +311,6 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
           <div class="hb-icon">🧪</div>
           <div class="hb-text"><h3>Recettes et secrets</h3><p>Sacrifices des figures, jours et heures</p></div>
         </button>
-        <button class="home-btn" onclick="location.href='rassam.html'">
-          <div class="hb-icon">🔡</div>
-          <div class="hb-text"><h3>Rassam du Coran</h3><p>Sourates, versets et lettres détachées</p></div>
-        </button>
         <button class="home-btn" onclick="showApprendre()">
           <div class="hb-icon">🎓</div>
           <div class="hb-text"><h3>Apprendre la géomancie</h3><p>Cours, figures, maisons et quiz</p></div>
@@ -2892,7 +2888,7 @@ function methodeHTML(){
   h+=`<div class="card"><span class="eyebrow">Pour corriger un mauvais résultat</span><p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Écrire la figure du résultat autant de fois que son nombre (par exemple une figure de code 2211 s'écrit 2211 fois), recueillir le nassi, le mettre dans une boîte et le chauffer jusqu'à évaporation complète, pendant plusieurs jours (5, 6 ou 7 selon le cas). On peut aussi mélanger le nassi à du lait frais pour le boire et se laver.</p></div>`;
   return h;
 }
-const APP_VERSION="1.9.0";
+const APP_VERSION="1.9.1";
 function openAbout(){
   const nb=(typeof LIVRE!=="undefined")?LIVRE.length:0;
   const li=a=>a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("");
@@ -3645,7 +3641,6 @@ const D={
 "Cahier du Géomancien":["Kayéb ramlikat bi","دفتر الرمّال"],"Historique de vos thèmes tracés":["Ramli yi nga rëddoon","سجل الطوالع المرسومة"],
 "Compteur de invocations":["Lim zikar yi","عدّاد الأذكار"],"Figures, maisons, références":["Nataal yi, kër yi, téere yi","الأشكال، البيوت، المراجع"],
 "Meilleures heures pour tracer":["Waxtu yu gën ngir rëdd","أفضل الساعات للرسم"],"Meilleures heures":["Waxtu yu gën","أفضل الساعات"],"Heures planétaires du jour, selon le sujet":["Waxtu biddiiw yi ci bés bi, ci mbir mi","الساعات الكوكبية لليوم حسب الموضوع"],
-"Rassam du Coran":["Rassam Alxuraan","رسّام القرآن"],"Sourates, versets et lettres détachées":["Saar yi, aaya yi ak araf yi","السور والآيات والحروف المقطّعة"],
 "Match de football":["Matchu futbal","مباراة كرة القدم"],"Lecture du match, historique et réussite":["Firi match bi, li weesu ak li dëgg","قراءة المباراة والسجل ونسبة النجاح"],
 "Recettes et secrets":["Sarax ak mbóot","الوصفات والأسرار"],"Sacrifices des figures, jours et heures":["Saraxu nataal yi, bés ak waxtu","قرابين الأشكال، الأيام والساعات"],
 "Apprendre la géomancie":["Jàng ramli","تعلّم علم الرمل"],"Cours, figures, maisons et quiz":["Jàngale, nataal, kër ak laaj","دروس، أشكال، بيوت واختبار"],
