@@ -78,6 +78,30 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean shareFile(String base64, String name, String mime) {
+            try {
+                byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                String safe = (name == null ? "fichier" : name).replaceAll("[^A-Za-z0-9._-]", "_");
+                if (safe.isEmpty() || safe.startsWith(".")) safe = "fichier" + safe;
+                File dir = ShareProvider.shareDir(MainActivity.this);
+                File[] old = dir.listFiles();
+                if (old != null) for (File o : old) o.delete();
+                File f = new File(dir, safe);
+                try (FileOutputStream out = new FileOutputStream(f)) { out.write(data); }
+                final Uri uri = ShareProvider.uriFor(MainActivity.this, f);
+                final Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.putExtra(Intent.EXTRA_SUBJECT, safe);
+                send.setClipData(ClipData.newRawUri(safe, uri));
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                final Intent chooser = Intent.createChooser(send, "Enregistrer ou envoyer");
+                runOnUiThread(() -> { try { startActivity(chooser); } catch (Exception ignored) { } });
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
         public boolean shareImage(String base64, String text, String title) {
             try {
                 byte[] png = Base64.decode(base64, Base64.DEFAULT);

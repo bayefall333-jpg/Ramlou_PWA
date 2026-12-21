@@ -43,7 +43,11 @@ public class ShareProvider extends ContentProvider {
 
     @Override public String getType(Uri uri) {
         String n = uri.getLastPathSegment();
-        return n != null && n.endsWith(".png") ? "image/png" : "application/octet-stream";
+        if (n == null) return "application/octet-stream";
+        if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".pdf")) return "application/pdf";
+        if (n.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        return "application/octet-stream";
     }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {

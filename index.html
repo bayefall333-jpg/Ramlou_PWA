@@ -323,6 +323,10 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
           <div class="hb-icon" data-notr>✒</div>
           <div class="hb-text"><h3>Kâtib al-Qur’ân</h3><p>Écrire le Coran : avec voyelles, sans voyelles, Khat Muhmal</p></div>
         </button>
+        <button class="home-btn" onclick="showKhatim()">
+          <div class="hb-icon" data-notr>▦</div>
+          <div class="hb-text"><h3>Khatims (carrés magiques)</h3><p>Moussalas, Mourabbah, Moukhams : calcul, saisie, copies</p></div>
+        </button>
         <button class="home-btn" onclick="showTab('chapelet')">
           <div class="hb-icon">📿</div>
           <div class="hb-text"><h3>Chapelet</h3><p>Compteur de invocations</p></div>
@@ -430,6 +434,56 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
     <div class="page" id="page-heures"><div id="heuresRoot"></div></div>
     <div class="page" id="page-apprendre"><div id="apprendreRoot"></div></div>
     <div class="page" id="page-rassam"><div id="rassamRoot"></div></div>
+    <!-- ═══════════════════════════════ KHATIMS ═══════════════════════════════ -->
+    <div class="page" id="page-khatim"><div class="kh">
+      <div class="card">
+        <span class="eyebrow">Khatims</span>
+        <p class="kh-sub">Moussalas, Mourabbah et Moukhams : calcul par le PM, saisie manuelle et copies</p>
+        <label class="rs-lbl">Mode</label>
+        <div class="kh-seg" id="khMode"><button data-m="c">Calculé (PM)</button><button data-m="m">Manuel</button></div>
+        <div id="khPmBox">
+          <label class="rs-lbl">Source du PM</label>
+          <div class="kh-seg" id="khSrc"><button data-s="num">Nombre</button><button data-s="txt">Texte arabe</button></div>
+          <div id="khNumBox">
+            <label class="rs-lbl" for="khPm">PM (valeur numérique)</label>
+            <input class="rs-in kh-pm" id="khPm" type="number" inputmode="numeric" min="0"/>
+          </div>
+          <div id="khTxtBox">
+            <label class="rs-lbl" for="khTxt">Nom, verset ou formule en arabe</label>
+            <textarea class="rs-in rs-ar kh-txt" id="khTxt" dir="rtl" rows="2" spellcheck="false"></textarea>
+            <div class="kh-row"><button class="kh-mini" id="khTxtKb">⌨ Clavier arabe</button><button class="kh-mini" id="khTxtClr">Effacer</button></div>
+            <label class="rs-lbl">Système abjad</label>
+            <div class="kh-seg" id="khSys"><button data-y="m">Oriental (Machriqi)</button><button data-y="g">Maghrébin (Maghribi)</button></div>
+            <label class="kh-chk"><input type="checkbox" id="khTa"/><span>ة compté comme ت (400)</span></label>
+            <div id="khAbj" class="kh-abj"></div>
+          </div>
+          <label class="kh-chk"><input type="checkbox" id="khKh"/><span>Bayt khâlî (case vide)</span></label>
+          <button class="kh-mini" id="khKhSet">Case vide = case sélectionnée</button>
+        </div>
+        <label class="rs-lbl">Type</label>
+        <div class="kh-seg" id="khN"><button data-n="3">3×3<small>Moussalas</small></button><button data-n="4">4×4<small>Mourabbah</small></button><button data-n="5">5×5<small>Moukhams</small></button></div>
+        <div class="kh-two">
+          <div><label class="rs-lbl" for="khNb">Nombre de copies</label><input class="rs-in" id="khNb" type="number" inputmode="numeric" min="1" max="30"/></div>
+          <label class="kh-chk"><input type="checkbox" id="khAr"/><span>Chiffres arabes</span></label>
+        </div>
+      </div>
+      <div class="kh-cap">Khatim (touchez une case pour la remplir)</div>
+      <div id="khMain" data-notr></div>
+      <div id="khDock">
+        <div class="kh-pv"><span id="khPvl" data-notr></span><b id="khPvt" data-notr></b><button class="kh-mini" id="khTg">⌨ ▾</button></div>
+        <div id="khKbw">
+          <div class="kh-kb" id="khKb" data-notr></div>
+          <div class="kh-ctl kh-nav"><button id="khL">◀</button><button id="khU">▲</button><button id="khD">▼</button><button id="khR">▶</button><button class="on" id="khNx">Suivante ↵</button></div>
+          <div class="kh-ctl"><button id="khDir"></button><button id="khAuto"></button><button id="khClr">Vider la case</button><button id="khClrAll">Tout vider</button></div>
+        </div>
+      </div>
+      <div id="khInfo"></div>
+      <div id="khCopies" data-notr></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn btn-primary" id="khDocx">Word (.docx)</button><button class="btn btn-primary" id="khPdf">PDF / Imprimer</button></div>
+      <button class="btn btn-ghost" id="khCopy">Copier le texte (toutes les copies)</button>
+      <p class="kh-note">Les exports commencent par la Basmala alignée à droite, suivie des copies du khatim.</p>
+      <p class="kh-msg" id="khMsg"></p>
+    </div></div>
     <div class="page" id="page-fullreading">
       <div class="card" id="frHeader"></div>
       <div id="frContent"></div>
@@ -933,7 +987,7 @@ function toggleFeedback(){
 /* ════════════════════════════════════════════════════════════════
    NAVIGATION
 ════════════════════════════════════════════════════════════════ */
-const PAGE_TITLES={home:"Ramlou",rassam:"Kâtib al-Qur’ân",heures:"Meilleures heures",recettes:"Recettes et secrets",match:"Match de football",apprendre:"Apprendre la géomancie",trace:"Tracer un thème",manual:"Saisie manuelle",result:"Thème dressé","full-reading":"Lecture complète",cahier:"Cahier du Géomancien",chapelet:"Chapelet",glossaire:"Bibliothèque"};
+const PAGE_TITLES={home:"Ramlou",khatim:"Khatims",rassam:"Kâtib al-Qur’ân",heures:"Meilleures heures",recettes:"Recettes et secrets",match:"Match de football",apprendre:"Apprendre la géomancie",trace:"Tracer un thème",manual:"Saisie manuelle",result:"Thème dressé","full-reading":"Lecture complète",cahier:"Cahier du Géomancien",chapelet:"Chapelet",glossaire:"Bibliothèque"};
 const TAB_PAGES={home:"home",trace:"trace",cahier:"cahier",chapelet:"chapelet",glossaire:"glossaire"};
 
 function showPage(id){
@@ -2888,7 +2942,7 @@ function methodeHTML(){
   h+=`<div class="card"><span class="eyebrow">Pour corriger un mauvais résultat</span><p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Écrire la figure du résultat autant de fois que son nombre (par exemple une figure de code 2211 s'écrit 2211 fois), recueillir le nassi, le mettre dans une boîte et le chauffer jusqu'à évaporation complète, pendant plusieurs jours (5, 6 ou 7 selon le cas). On peut aussi mélanger le nassi à du lait frais pour le boire et se laver.</p></div>`;
   return h;
 }
-const APP_VERSION="1.9.1";
+const APP_VERSION="1.9.2";
 function openAbout(){
   const nb=(typeof LIVRE!=="undefined")?LIVRE.length:0;
   const li=a=>a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("");
@@ -2910,6 +2964,7 @@ function openAbout(){
      "Cahier du géomancien, match de football, recettes, chapelet, cours et quiz",
      "Rassam Quran : rédacteur de sourates avec tout le Coran, insertions, translittération et lettres détachées",
      "Kâtib al-Qur’ân : le Coran (114 sourates, hors ligne) écrit avec voyelles, sans voyelles ou en Khat Muhmal",
+     "Khatims : Moussalas 3×3, Mourabbah 4×4 et Moukhams 5×5 calculés par le PM (nombre ou texte arabe en abjad), saisie manuelle, bayt khâlî, copies et export Word ou PDF",
      "Bibliothèque : "+nb+" chapitres, dont le Lexique Latourou"
    ])}</ul>
    <span class="eyebrow">Langues</span>
@@ -4011,5 +4066,352 @@ if(window.R17&&R17.D)Object.assign(R17.D,{
 })();
 
 </script>
+<style>
+/* ── KHATIMS ── */
+.kh-sub{font-size:12px;color:var(--text2);margin:0 0 4px}
+.kh-seg{display:flex;gap:6px}
+.kh-seg button{flex:1;padding:9px 4px;font-size:12.5px;border:1px solid rgba(244,169,66,.25);border-radius:var(--radiusSm);background:var(--bg2);color:var(--text);font-family:inherit;line-height:1.25}
+.kh-seg button small{display:block;font-size:10.5px;color:var(--text2)}
+.kh-seg button.on{background:linear-gradient(180deg,#e0a030,#b07018);color:#1a0e00;border-color:transparent;font-weight:700}
+.kh-seg button.on small{color:#1a0e00}
+.kh-pm{font-size:18px}
+.kh-txt{resize:vertical;min-height:56px}
+.kh-row{display:flex;gap:6px;margin-top:6px}
+.kh-mini{padding:7px 10px;font-size:12px;border:1px solid rgba(244,169,66,.25);border-radius:var(--radiusSm);background:var(--bg2);color:var(--text);font-family:inherit}
+.kh-mini.on{border-color:var(--gold);color:var(--gold2)}
+#khKhSet{margin-top:6px}
+.kh-chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);margin-top:10px}
+.kh-chk input{width:18px;height:18px;accent-color:var(--gold)}
+.kh-two{display:flex;gap:12px;align-items:flex-end}.kh-two>div{flex:1}.kh-two .kh-chk{margin-bottom:10px}
+.kh-abj{margin-top:8px;font-size:12.5px;color:var(--text2);line-height:1.6}
+.kh-abj b{color:var(--gold2);font-size:16px}
+.kh-abj .kh-l{display:inline-block;margin:0 3px;white-space:nowrap}
+.kh-abj .kh-l span{font-family:'RamlouQuran','Amiri','Noto Naskh Arabic',serif;font-size:16px;color:var(--text)}
+.kh-cap{font-size:11px;color:var(--text2);margin:6px 0 4px}
+.kh-tbl{border-collapse:collapse;width:100%;table-layout:fixed;background:var(--bg3)}
+.kh-tbl td{border:1px solid rgba(244,169,66,.45);text-align:center;padding:0;font-weight:700;color:var(--gold2);overflow:hidden;line-height:1.1;font-variant-numeric:tabular-nums}
+.kh-tbl td>div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:2px;word-break:break-all;overflow:hidden}
+#khMain td{cursor:pointer}
+#khMain td.sel{background:rgba(244,169,66,.22);outline:2px solid var(--gold);outline-offset:-2px}
+#khMain td.emp{background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(244,169,66,.08) 6px 12px)}
+#khDock{position:sticky;bottom:-8px;background:var(--bg);border-top:1px solid rgba(244,169,66,.2);margin-top:8px;padding:4px 0 8px;z-index:5}
+.kh-pv{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+#khPvt{flex:1;direction:rtl;font-size:17px;color:var(--text);text-align:right;min-height:24px;overflow:hidden;white-space:nowrap;font-family:'RamlouQuran','Amiri','Noto Naskh Arabic',serif}
+.kh-kb{direction:rtl;margin-top:6px;background:var(--bg3);border:1px solid rgba(244,169,66,.2);border-radius:var(--radiusSm);padding:5px}
+.kh-kr{display:flex;gap:3px;margin-bottom:3px}.kh-kr:last-child{margin-bottom:0}
+.kh-kb button{flex:1;min-width:0;padding:5px 0;font-size:16px;line-height:1.25;border:1px solid rgba(244,169,66,.18);border-radius:6px;background:var(--bg2);color:var(--text);font-family:'RamlouQuran','Amiri','Noto Naskh Arabic',serif}
+.kh-kb button:active{background:rgba(244,169,66,.25)}
+.kh-kb .w{flex:2;font-family:inherit;font-size:12px}
+.kh-ctl{display:flex;gap:5px;margin-top:5px}
+.kh-ctl button{flex:1;padding:6px 3px;font-size:11px;line-height:1.2;border:1px solid rgba(244,169,66,.22);border-radius:var(--radiusSm);background:var(--bg2);color:var(--text);font-family:inherit}
+.kh-ctl button.on{background:linear-gradient(180deg,#e0a030,#b07018);color:#1a0e00;border-color:transparent}
+.kh-nav button{font-size:14px;padding:6px 3px}
+#khInfo .card{font-size:12.5px;line-height:1.65;margin-top:10px}
+.kh-ok{color:#6fcf8e}.kh-no{color:#ef7d72}
+.kh-err{color:#ef7d72;font-size:13px;margin-top:10px}
+#khCopies .kh-cap{margin-top:12px}
+.kh-note{font-size:11px;color:var(--text3);margin:6px 0 0}
+.kh-msg{font-size:12.5px;color:var(--gold2);min-height:16px;margin:6px 0 10px}
+[data-theme="light"] .kh-ok{color:#1f7a42}[data-theme="light"] .kh-no{color:#b3261e}
+#khPrint{display:none}
+@media print{
+  body.kh-printing>*:not(#khPrint){display:none!important}
+  html.kh-printing,body.kh-printing{background:#fff!important;overflow:visible!important;height:auto!important}
+  body.kh-printing #khPrint{display:block!important;color:#000;background:#fff}
+  #khPrint .khp-bas{direction:rtl;text-align:right;font-family:'RamlouQuran','Amiri','Noto Naskh Arabic','Traditional Arabic',serif;font-size:26pt;margin:0 0 8mm}
+  #khPrint .khp-wrap{display:flex;flex-wrap:wrap;flex-direction:row-reverse;gap:8mm}
+  #khPrint table{border-collapse:collapse;table-layout:fixed;page-break-inside:avoid;break-inside:avoid}
+  #khPrint td{border:1.2pt solid #000;text-align:center;vertical-align:middle;font-weight:700;color:#000;padding:0;overflow:hidden;font-family:'RamlouQuran','Amiri','Noto Naskh Arabic',Arial,sans-serif}
+  @page{size:A4;margin:14mm}
+}
+</style>
+<script>
+/* ── KHATIMS : Moussalas 3×3, Mourabbah 4×4, Moukhams 5×5 (méthode entrée / sortie par le PM) ── */
+(function(){
+const $=id=>document.getElementById(id);
+const BASE={
+3:[[4,9,2],[3,5,7],[8,1,6]],
+4:[[8,11,14,1],[13,2,7,12],[3,16,9,6],[10,5,4,15]],
+5:[[18,10,22,14,1],[12,4,16,8,25],[6,23,15,2,19],[5,17,9,21,13],[24,11,3,20,7]]};
+const KEYS=["٠١٢٣٤٥٦٧٨٩".split(""),"ضصثقفغعهخحجد".split(""),"شسيبلاتنمكط".split(""),"ئءؤرىةوزظذ".split(""),"أإآ,لا,لله,ـ,َ,ُ,ِ,ّ,ْ,ً".split(",")];
+/* Abjad : valeurs orientales, puis différences maghrébines */
+const AB={},MAG={"ص":60,"ض":90,"س":300,"ش":1000,"ظ":800,"غ":900};
+"ا1 ب2 ج3 د4 ه5 و6 ز7 ح8 ط9 ي10 ك20 ل30 م40 ن50 س60 ع70 ف80 ص90 ق100 ر200 ش300 ت400 ث500 خ600 ذ700 ض800 ظ900 غ1000".split(" ").forEach(p=>{AB[p[0]]=+p.slice(1);});
+const ALIAS={"أ":"ا","إ":"ا","آ":"ا","ٱ":"ا","ٲ":"ا","ٳ":"ا","ء":"ا","ى":"ي","ئ":"ي","ی":"ي","ې":"ي","ؤ":"و","ک":"ك","ڪ":"ك","ڢ":"ف","ڧ":"ق","ھ":"ه","ۀ":"ه","ﻻ":"لا","ﻼ":"لا","ﷲ":"الله"};
+const MARKS=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+function abjad(txt,sys,ta){
+  let tot=0;const parts=[],skip=[];
+  for(const ch of String(txt||"").replace(MARKS,"")){
+    if(/\s/.test(ch))continue;
+    let s=ch==="ة"?(ta?"ت":"ه"):(ALIAS[ch]||ch);
+    let any=false;
+    for(const l of s){const v=sys==="g"&&MAG[l]?MAG[l]:AB[l];if(v){tot+=v;any=true;}}
+    if(any){let v=0;for(const l of s)v+=sys==="g"&&MAG[l]?MAG[l]:AB[l]||0;parts.push([ch,v]);}
+    else skip.push(ch);
+  }
+  return{tot,parts,skip};
+}
+const K="ramlou_khatim";
+let S={n:3,mode:"c",src:"num",pm:1947,txt:"",sys:"m",ta:false,ar:false,nb:1,khali:false,emp:{3:4,4:-1,5:12},mc:{}};
+try{const o=JSON.parse(localStorage.getItem(K)||"null");if(o&&typeof o==="object")S=Object.assign(S,o);}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));}catch(e){}};
+let cells=[],sel=0,fresh=true,dir=1,auto=false,target="cell",calcInfo=null,built=false,abj=null;
+const n=()=>S.n;
+const AR=s=>String(s).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const disp=s=>S.ar?AR(s):String(s);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const emp=()=>S.khali?(S.emp[S.n]??-1):-1;
+const nbv=()=>Math.max(1,Math.min(30,parseInt(S.nb,10)||1));
+function pmValue(){
+  if(S.src==="txt"){abj=abjad(S.txt,S.sys,S.ta);return abj.tot;}
+  abj=null;return parseInt(S.pm,10);
+}
+function calc(N){
+  const N_=n(),s0=N_*(N_*N_+1)/2,t=N-(s0-N_);
+  if(!Number.isInteger(N)||t<N_)return{err:(S.src==="txt"&&!N?"Écrivez un texte arabe pour calculer le PM.":"PM trop petit : minimum "+s0+" pour un "+N_+"×"+N_+".")};
+  const q=Math.floor(t/N_),r=t%N_,start=N_*N_-r*N_+1;
+  const g=BASE[N_].map(row=>row.map(v=>q-1+v+(r>0&&v>=start?1:0)));
+  return{g,q,r,start,out:q-1+N_*N_+(r>0?1:0),N};
+}
+function reset(){
+  sel=0;fresh=true;calcInfo=null;
+  if(S.mode==="m"){const m=S.mc[S.n];cells=Array.isArray(m)&&m.length===S.n*S.n?m.slice():Array(S.n*S.n).fill("");return;}
+  const c=calc(pmValue());calcInfo=c;
+  if(c.err){cells=Array(S.n*S.n).fill("");return;}
+  cells=c.g.flat().map(String);const e=emp();if(e>=0)cells[e]="";
+}
+function keepManual(){if(S.mode==="m"){S.mc[S.n]=cells.slice();save();}}
+function tbl(readonly){
+  const N_=n(),fs=N_===3?26:N_===4?20:16,e=emp();
+  let h='<table class="kh-tbl">';
+  for(let i=0;i<N_;i++){h+="<tr>";
+    for(let j=0;j<N_;j++){const k=i*N_+j,t=disp(cells[k]||""),L=Array.from(t).length,sc=L<=3?1:Math.max(.42,3/L);
+      const cl=[];if(!readonly&&k===sel)cl.push("sel");if(k===e)cl.push("emp");
+      h+="<td"+(readonly?"":' data-i="'+k+'"')+(cl.length?' class="'+cl.join(" ")+'"':"")+' style="font-size:'+(fs*sc).toFixed(1)+'px"><div>'+esc(t)+"</div></td>";}
+    h+="</tr>";}
+  return h+"</table>";
+}
+function sums(g){
+  const N_=g.length,rows=g.map(r=>r.reduce((a,b)=>a+b,0)),cols=g[0].map((_,j)=>g.reduce((a,r)=>a+r[j],0));
+  return{rows,cols,d1:g.reduce((a,r,i)=>a+r[i],0),d2:g.reduce((a,r,i)=>a+r[N_-1-i],0)};
+}
+function info(){
+  const o=$("khInfo");
+  if(S.mode==="m"){
+    const N_=n(),nums=cells.map(x=>/^\s*[0-9٠-٩]+\s*$/.test(x)?+String(x).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)):null);
+    if(nums.some(x=>x===null)){o.innerHTML="";return;}
+    const g=Array.from({length:N_},(_,i)=>nums.slice(i*N_,i*N_+N_)),s=sums(g),all=[...s.rows,...s.cols],same=all.every(x=>x===all[0]);
+    o.innerHTML='<div class="card"><span class="eyebrow">Vérification</span>Lignes : '+s.rows.map(disp).join(" · ")+"<br>Colonnes : "+s.cols.map(disp).join(" · ")+"<br>Diagonales : "+disp(s.d1)+" / "+disp(s.d2)+'<br><b class="'+(same?"kh-ok":"kh-no")+'">'+(same?"✓ Lignes et colonnes égales : "+disp(all[0]):"✗ Les sommes ne sont pas égales")+"</b></div>";
+    return;
+  }
+  const c=calcInfo;
+  if(!c||c.err){o.innerHTML=c&&c.err?'<div class="kh-err">'+esc(c.err)+"</div>":"";return;}
+  const N=c.N,s=sums(c.g),okRC=[...s.rows,...s.cols].every(x=>x===N),okD=s.d1===N&&s.d2===N;
+  let h='<div class="card"><span class="eyebrow">Calcul</span>PM : <b>'+disp(N)+"</b><br>Entrée : <b>"+disp(c.q)+"</b> · Sortie : <b>"+disp(c.out)+"</b><br>Reste : "+disp(c.r)+(c.r?" (+1 à partir de la case "+disp(c.start)+")":"")+
+    "<br>Lignes et colonnes"+(emp()>=0?" (carré complet)":"")+' : <b class="'+(okRC?"kh-ok":"kh-no")+'">'+(okRC?"✓ ":"✗ ")+disp(N)+"</b>"+
+    '<br>Diagonales : <span class="'+(okD?"kh-ok":"kh-no")+'">'+disp(s.d1)+" / "+disp(s.d2)+"</span>"+(okD?"":"<br><small>Avec un reste, les diagonales diffèrent.</small>");
+  if(S.khali){const e=emp();
+    if(e<0)h+="<br>Bayt khâlî : touchez une case puis « Case vide = case sélectionnée ».";
+    else{const i=Math.floor(e/n()),j=e%n(),v=c.g[i][j];h+="<br>Bayt khâlî : case "+disp(i+1)+"·"+disp(j+1)+" vide, valeur omise <b>"+disp(v)+"</b>. Les lignes qui passent par cette case valent "+disp(N)+" − "+disp(v)+" = "+disp(N-v)+".";}}
+  o.innerHTML=h+"</div>";
+}
+function abjInfo(){
+  const box=$("khAbj");if(!box)return;
+  if(S.src!=="txt"){box.innerHTML="";return;}
+  const a=abj||abjad(S.txt,S.sys,S.ta);
+  if(!a.parts.length){box.innerHTML="";return;}
+  box.innerHTML='<div>PM du texte : <b>'+disp(a.tot)+'</b></div><div dir="rtl" style="text-align:right">'+a.parts.map(([l,v])=>'<span class="kh-l"><span>'+esc(l)+"</span> "+disp(v)+"</span>").join(" ")+"</div>"+(a.skip.length?'<div style="color:var(--text3)">Ignorés : '+esc(a.skip.join(" "))+"</div>":"");
+}
+function preview(){
+  if(target==="text"){$("khPvl").textContent="Texte";const t=S.txt||"";$("khPvt").textContent=t.slice(-24)||"—";return;}
+  const i=Math.floor(sel/n()),j=sel%n();$("khPvl").textContent="Case "+(i+1)+"·"+(j+1);$("khPvt").textContent=disp(cells[sel]||"")||"—";
+}
+function setSeg(id,attr,val){[...$(id).children].forEach(b=>b.classList.toggle("on",b.dataset[attr]===String(val)));}
+function render(){
+  setSeg("khMode","m",S.mode);setSeg("khSrc","s",S.src);setSeg("khSys","y",S.sys);setSeg("khN","n",S.n);
+  $("khPmBox").style.display=S.mode==="c"?"":"none";
+  $("khNumBox").style.display=S.src==="num"?"":"none";
+  $("khTxtBox").style.display=S.src==="txt"?"":"none";
+  $("khKhSet").style.display=S.khali?"":"none";
+  $("khMain").innerHTML=tbl(false);
+  let h="";const nb=nbv();
+  for(let k=2;k<=nb;k++)h+='<div class="kh-cap">Copie '+k+" / "+nb+"</div>"+tbl(true);
+  $("khCopies").innerHTML=h;
+  info();abjInfo();preview();
+  $("khTxtKb").classList.toggle("on",target==="text");
+}
+function nextIdx(s){const N_=n();if(dir===1)return(s+1)%(N_*N_);const i=Math.floor(s/N_),j=s%N_;return j>0?s-1:((i+1)%N_)*N_+N_-1;}
+function pick(k){sel=k;fresh=true;setTarget("cell");render();}
+function showGrid(){const m=$("khMain"),sc=$("mainScroll");if(m&&sc){const top=m.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-34;sc.scrollTo({top:Math.max(0,top),behavior:"smooth"});}}
+function mv(di,dj){const N_=n();pick(((Math.floor(sel/N_)+di+N_)%N_)*N_+(sel%N_+dj+N_)%N_);}
+function setTarget(t){
+  target=t;const ta=$("khTxt");
+  if(ta)ta.setAttribute("inputmode",t==="text"?"none":"text");
+}
+let caret=null;
+function txtIn(k){
+  const ta=$("khTxt"),v=S.txt||"";
+  let a=caret?caret[0]:v.length,b=caret?caret[1]:v.length;
+  if(a>v.length||b>v.length){a=b=v.length;}
+  let nv,pos;
+  if(k==="BS"){if(a!==b){nv=v.slice(0,a)+v.slice(b);pos=a;}else{const before=Array.from(v.slice(0,a));before.pop();const s=before.join("");nv=s+v.slice(a);pos=s.length;}}
+  else{nv=v.slice(0,a)+k+v.slice(b);pos=a+k.length;}
+  S.txt=nv;ta.value=nv;caret=[pos,pos];save();
+  if(S.mode==="c"){reset();}render();
+}
+function kin(k){
+  if(target==="text"){txtIn(k);return;}
+  if(k==="BS"){cells[sel]=Array.from(cells[sel]||"").slice(0,-1).join("");fresh=false;}
+  else{if(fresh){cells[sel]="";fresh=false;}cells[sel]=(cells[sel]||"")+k;if(auto){sel=nextIdx(sel);fresh=true;}}
+  keepManual();render();
+}
+function lab(){$("khDir").textContent=dir===1?"Sens : G → D":"Sens : D → G";$("khAuto").textContent="Auto-avance : "+(auto?"oui":"non");$("khAuto").classList.toggle("on",auto);}
+function buildKb(){
+  $("khKb").innerHTML=KEYS.map(r=>'<div class="kh-kr">'+r.map(k=>'<button data-k="'+k+'">'+(/^[\u064B-\u0652]$/.test(k)?"ـ"+k:k)+"</button>").join("")+"</div>").join("")+
+  '<div class="kh-kr"><button class="w" data-k=" ">espace</button><button class="w" data-k="BS">⌫</button></div>';
+}
+function kbShow(open){$("khKbw").style.display=open?"":"none";$("khTg").textContent=open?"⌨ ▾":"⌨ ▴";}
+/* ── Exports ── */
+const BASM="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
+let CRC=null;
+function crc32(u){if(!CRC){CRC=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?(0xEDB88320^(c>>>1)):c>>>1;CRC[i]=c>>>0;}}let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function zip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const u16=v=>[v&255,(v>>>8)&255],u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+  files.forEach(([name,str])=>{
+    const nm=enc.encode(name),d=enc.encode(str),c=crc32(d);
+    const hd=[...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0)];
+    parts.push(new Uint8Array(hd),nm,d);
+    cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
+    off+=hd.length+nm.length+d.length;
+  });
+  const cs=cen.reduce((a,b)=>a+b.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)]);
+  const all=[...parts,...cen,end],len=all.reduce((a,b)=>a+b.length,0),out=new Uint8Array(len);let p=0;all.forEach(b=>{out.set(b,p);p+=b.length;});
+  return out;
+}
+function wrun(t,sz,b){const z='<w:sz w:val="'+sz+'"/><w:szCs w:val="'+sz+'"/>';
+  return '<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Traditional Arabic"/>'+(b?"<w:b/><w:bCs/>":"")+"<w:rtl/>"+z+'</w:rPr><w:t xml:space="preserve">'+esc(t)+"</w:t></w:r>";}
+function wtable(){
+  const N_=n(),cw=N_===3?1300:N_===4?1100:950,base=N_===3?44:N_===4?36:30,bd=k=>"<w:"+k+' w:val="single" w:sz="8" w:space="0" w:color="000000"/>';
+  let h='<w:tbl><w:tblPr><w:tblW w:w="'+cw*N_+'" w:type="dxa"/><w:jc w:val="right"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(bd).join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+('<w:gridCol w:w="'+cw+'"/>').repeat(N_)+"</w:tblGrid>";
+  for(let i=0;i<N_;i++){h+='<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="'+cw+'" w:hRule="exact"/></w:trPr>';
+    for(let j=0;j<N_;j++){const t=disp(cells[i*N_+j]||""),L=Array.from(t).length,sc=L<=3?1:Math.max(.42,3/L);
+      h+='<w:tc><w:tcPr><w:tcW w:w="'+cw+'" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr>'+(t?wrun(t,Math.round(base*sc),true):"")+"</w:p></w:tc>";}
+    h+="</w:tr>";}
+  return h+"</w:tbl>";
+}
+function docx(){
+  const sp='<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:after="240"/></w:pPr></w:p>';
+  let body='<w:p><w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:after="360"/></w:pPr>'+wrun(BASM,56,false)+"</w:p>";
+  for(let k=0;k<nbv();k++)body+=wtable()+sp;
+  body+='<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>';
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zip([
+    ["[Content_Types].xml",X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+    ["_rels/.rels",X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ["word/document.xml",X+'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+"</w:body></w:document>"]]);
+}
+function b64(u){let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
+const msg=t=>{$("khMsg").textContent=t;};
+async function exportWord(){
+  const bytes=docx(),name="khatim-"+S.n+"x"+S.n+".docx",mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if(window.RamlouAndroid){
+    if(RamlouAndroid.shareFile){try{msg(RamlouAndroid.shareFile(b64(bytes),name,mime)?"Choisissez où enregistrer ou envoyer le fichier Word.":"Export Word impossible.");}catch(e){msg("Export Word impossible.");}}
+    else msg("Mettez Ramlou à jour pour exporter en Word.");
+    return;
+  }
+  const blob=new Blob([bytes],{type:mime});
+  try{const f=new File([blob],name,{type:mime});if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){await navigator.share({files:[f],title:name});msg("Fichier Word prêt.");return;}}catch(e){if(e&&e.name==="AbortError"){msg("Export annulé.");return;}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);
+  msg("Fichier Word téléchargé : "+name);
+}
+function printBox(){let p=$("khPrint");if(!p){p=document.createElement("div");p.id="khPrint";p.setAttribute("data-notr","");document.body.appendChild(p);}return p;}
+function exportPdf(){
+  const N_=n(),side=N_===3?54:N_===4?62:72,c=side/N_,fs=N_===3?20:N_===4?16:13;
+  let one='<table style="width:'+side+'mm;height:'+side+'mm">';
+  for(let i=0;i<N_;i++){one+="<tr>";for(let j=0;j<N_;j++){const t=disp(cells[i*N_+j]||""),L=Array.from(t).length,sc=L<=3?1:Math.max(.42,3/L);one+='<td style="width:'+c+'mm;height:'+c+'mm;font-size:'+(fs*sc).toFixed(1)+'pt">'+esc(t)+"</td>";}one+="</tr>";}
+  one+="</table>";
+  printBox().innerHTML='<div class="khp-bas">'+BASM+'</div><div class="khp-wrap">'+one.repeat(nbv())+"</div>";
+  document.body.classList.remove("rs-printing");document.body.classList.add("kh-printing");document.documentElement.classList.add("kh-printing");
+  if(window.RamlouAndroid&&RamlouAndroid.printPage){try{RamlouAndroid.printPage("Khatim");}catch(e){}msg("Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF ».");return;}
+  setTimeout(()=>window.print(),60);
+}
+const endPrint=()=>{document.body.classList.remove("kh-printing");document.documentElement.classList.remove("kh-printing");};
+window.addEventListener("afterprint",()=>setTimeout(endPrint,500));
+if(typeof window.rassamPrint==="function"){const rp=window.rassamPrint;window.rassamPrint=function(){endPrint();return rp.apply(this,arguments);};}
+function copyText(){
+  const N_=n(),one=Array.from({length:N_},(_,i)=>cells.slice(i*N_,i*N_+N_).map(x=>disp(x||"")).join("\t")).join("\n"),txt=Array(nbv()).fill(one).join("\n\n");
+  const done=ok=>msg(ok?"Copié ("+nbv()+" copie"+(nbv()>1?"s":"")+").":"Copie impossible ici.");
+  const fb=()=>{const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand("copy");}catch(e){}t.remove();done(ok);};
+  try{navigator.clipboard.writeText(txt).then(()=>done(true),fb);}catch(e){fb();}
+}
+/* ── Branchements ── */
+function build(){
+  if(built)return;built=true;
+  buildKb();lab();
+  $("khPm").value=S.pm;$("khTxt").value=S.txt;$("khNb").value=S.nb;$("khAr").checked=!!S.ar;$("khKh").checked=!!S.khali;$("khTa").checked=!!S.ta;
+  $("khKb").addEventListener("click",e=>{const b=e.target.closest("button");if(b)kin(b.dataset.k);});
+  $("khMain").addEventListener("click",e=>{const td=e.target.closest("td");if(td)pick(+td.dataset.i);});
+  $("khL").onclick=()=>mv(0,-1);$("khR").onclick=()=>mv(0,1);$("khU").onclick=()=>mv(-1,0);$("khD").onclick=()=>mv(1,0);
+  $("khNx").onclick=()=>pick(nextIdx(sel));
+  $("khClr").onclick=()=>{if(target==="text"){S.txt="";$("khTxt").value="";caret=null;save();if(S.mode==="c")reset();render();return;}cells[sel]="";fresh=true;keepManual();render();};
+  $("khClrAll").onclick=()=>{cells=Array(n()*n()).fill("");sel=0;fresh=true;setTarget("cell");keepManual();render();};
+  $("khDir").onclick=()=>{dir=-dir;lab();};
+  $("khAuto").onclick=()=>{auto=!auto;lab();};
+  $("khTg").onclick=()=>{const o=$("khKbw").style.display==="none";kbShow(o);if(o&&target==="cell")setTimeout(showGrid,50);};
+  $("khMode").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.m;save();setTarget("cell");reset();kbShow(S.mode==="m");render();if(S.mode==="m")setTimeout(showGrid,50);};
+  $("khSrc").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.src=b.dataset.s;save();if(S.src==="num")setTarget("cell");reset();render();};
+  $("khSys").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.sys=b.dataset.y;save();reset();render();};
+  $("khN").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.n=+b.dataset.n;save();reset();render();};
+  $("khPm").addEventListener("input",()=>{S.pm=$("khPm").value;save();if(S.mode==="c"){reset();render();}});
+  const ta=$("khTxt");
+  const keepCaret=()=>{caret=[ta.selectionStart,ta.selectionEnd];};
+  ["keyup","click","select"].forEach(ev=>ta.addEventListener(ev,keepCaret));
+  ta.addEventListener("input",()=>{S.txt=ta.value;keepCaret();save();if(S.mode==="c"){reset();render();}});
+  ta.addEventListener("focus",()=>{if(target!=="text"){/* clavier du téléphone */}});
+  $("khTxtKb").onclick=()=>{if(target==="text"){setTarget("cell");}else{setTarget("text");kbShow(true);if(!caret)caret=[(S.txt||"").length,(S.txt||"").length];}render();};
+  $("khTxtClr").onclick=()=>{S.txt="";ta.value="";caret=null;save();if(S.mode==="c")reset();render();};
+  $("khTa").onchange=()=>{S.ta=$("khTa").checked;save();reset();render();};
+  $("khNb").addEventListener("input",()=>{S.nb=$("khNb").value;save();render();});
+  $("khAr").onchange=()=>{S.ar=$("khAr").checked;save();render();};
+  $("khKh").onchange=()=>{S.khali=$("khKh").checked;if(S.khali&&(S.emp[S.n]??-1)<0)S.emp[S.n]=sel;save();const s0=sel;reset();sel=s0;render();};
+  $("khKhSet").onclick=()=>{S.khali=true;$("khKh").checked=true;S.emp[S.n]=sel;save();const s0=sel;reset();sel=s0;render();};
+  $("khDocx").onclick=exportWord;$("khPdf").onclick=exportPdf;$("khCopy").onclick=copyText;
+  document.addEventListener("keydown",e=>{
+    const pg=$("page-khatim");if(!pg||!pg.classList.contains("active"))return;
+    if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key;
+    if(/^[0-9]$/.test(k)||(k.length===1&&/[\u0600-\u06FF]/.test(k))){kin(k);e.preventDefault();}
+    else if(k==="Backspace"){kin("BS");e.preventDefault();}
+    else if(k==="Enter"&&target==="cell"){pick(nextIdx(sel));e.preventDefault();}
+    else if(target==="cell"){if(k==="ArrowLeft")mv(0,-1);else if(k==="ArrowRight")mv(0,1);else if(k==="ArrowUp")mv(-1,0);else if(k==="ArrowDown")mv(1,0);}
+  });
+}
+window.showKhatim=function(){
+  build();setTarget("cell");reset();kbShow(S.mode==="m");render();
+  if(typeof PAGE_TITLES==="object")PAGE_TITLES.khatim="Khatims";
+  showPage("khatim");
+};
+window.KHATIM={calc,abjad,BASE,zip,crc32,docx,get S(){return S;},get cells(){return cells;}};
+/* Traductions wolof / arabe */
+if(window.R17&&R17.D)Object.assign(R17.D,{
+  "Khatims":["Khatim yi","الخواتم"],"Khatims (carrés magiques)":["Khatim yi (kaare yu mbóot)","الخواتم (الأوفاق)"],
+  "Moussalas, Mourabbah, Moukhams : calcul, saisie, copies":["Moussalas, Mourabbah, Moukhams : waññ, bind, duppi","المثلث، المربع، المخمس: حساب، إدخال، نسخ"],
+  "Moussalas, Mourabbah et Moukhams : calcul par le PM, saisie manuelle et copies":["Moussalas, Mourabbah ak Moukhams : waññ ak PM, bind ak loxo ak duppi","المثلث والمربع والمخمس: الحساب بالعدد، الإدخال اليدوي والنسخ"],
+  "Mode":["Anam","الوضع"],"Calculé (PM)":["Waññ (PM)","محسوب (العدد)"],"Manuel":["Ak loxo","يدوي"],"Source du PM":["Fu PM bi jóge","مصدر العدد"],
+  "Nombre":["Limu","عدد"],"Texte arabe":["Mbind araab","نص عربي"],"PM (valeur numérique)":["PM (limu)","العدد (القيمة)"],
+  "Nom, verset ou formule en arabe":["Tur, aaya walla wax ci araab","اسم أو آية أو ذكر بالعربية"],"⌨ Clavier arabe":["⌨ Klawie araab","⌨ لوحة عربية"],"Effacer":["Far","مسح"],
+  "Système abjad":["Yoonu abjad","نظام الأبجد"],"Oriental (Machriqi)":["Penku (Machriqi)","مشرقي"],"Maghrébin (Maghribi)":["Sowwu (Maghribi)","مغربي"],
+  "ة compté comme ت (400)":["ة niki ت (400)","ة تُحسب تاءً (٤٠٠)"],"Bayt khâlî (case vide)":["Bayt khâlî (néeg bu néen)","البيت الخالي"],"Case vide = case sélectionnée":["Néeg bu néen = néeg bi nga tànn","الخانة الخالية = الخانة المحددة"],
+  "Type":["Xeet","النوع"],"Nombre de copies":["Limu duppi yi","عدد النسخ"],"Chiffres arabes":["Siifar araab","أرقام عربية"],
+  "Khatim (touchez une case pour la remplir)":["Khatim (bësal ci néeg ngir bind)","الخاتم (المس خانة لملئها)"],
+  "Suivante ↵":["Ci topp ↵","التالية ↵"],"Vider la case":["Far néeg bi","إفراغ الخانة"],"Tout vider":["Far lépp","إفراغ الكل"],
+  "Word (.docx)":["Word (.docx)","وورد (.docx)"],"PDF / Imprimer":["PDF / Móol","PDF / طباعة"],"Copier le texte (toutes les copies)":["Duppi mbind mi (duppi yépp)","نسخ النص (كل النسخ)"],
+  "Les exports commencent par la Basmala alignée à droite, suivie des copies du khatim.":["Bismilaa mi ngi ci kaw ci ndijoor, duppi yu khatim bi topp ko.","تبدأ الملفات بالبسملة إلى اليمين، تليها نسخ الخاتم."],
+  "Calcul":["Waññ","الحساب"],"Vérification":["Saytu","التحقق"]
+});
+})();
+</script>
+
 </body>
 </html>
