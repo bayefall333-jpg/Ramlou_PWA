@@ -14,6 +14,8 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -26,6 +28,8 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private static final int PICK_FILE = 41;
+    private ValueCallback<Uri[]> pickCallback;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -39,6 +43,24 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         // La WebView n'implémente pas navigator.share : on fournit un partage natif.
         web.addJavascriptInterface(new ShareBridge(), "RamlouAndroid");
+        // Choix d'un fichier (restauration du Cahier) ; active aussi les messages alert/confirm des pages.
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (pickCallback != null) pickCallback.onReceiveValue(null);
+                pickCallback = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try {
+                    startActivityForResult(i, PICK_FILE);
+                    return true;
+                } catch (ActivityNotFoundException e) {
+                    pickCallback = null;
+                    return false;
+                }
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -135,6 +157,14 @@ public class MainActivity extends Activity {
                 return false;
             }
         }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICK_FILE || pickCallback == null) return;
+        pickCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        pickCallback = null;
     }
 
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }

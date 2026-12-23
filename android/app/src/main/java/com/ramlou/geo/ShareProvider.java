@@ -45,6 +45,7 @@ public class ShareProvider extends ContentProvider {
         String n = uri.getLastPathSegment();
         if (n == null) return "application/octet-stream";
         if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".txt")) return "text/plain";
         if (n.endsWith(".pdf")) return "application/pdf";
         if (n.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
         return "application/octet-stream";

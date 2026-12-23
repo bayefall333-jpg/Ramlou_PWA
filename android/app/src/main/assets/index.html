@@ -528,12 +528,22 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
     <!-- ═══════════════════════════════ CAHIER ═══════════════════════════════ -->
     <div class="page" id="page-cahier">
       <div class="card">
-        <span class="eyebrow" id="histCount">Historique (0/10)</span>
+        <span class="eyebrow" id="histCount">Historique (0)</span>
         <div id="histList"><p style="color:var(--text2);font-size:13px">Aucun thème enregistré.</p></div>
         <div class="btn-row" style="margin-top:12px">
           <button class="btn btn-secondary" onclick="startTracing()">+ Nouveau thème</button>
           <button class="btn btn-danger btn-sm" id="clearHistBtn" onclick="confirmClearHistory()" style="flex:0;white-space:nowrap;padding:10px 14px">Tout effacer</button>
         </div>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Sauvegarde du Cahier</span>
+        <p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0 10px">Le Cahier reste seulement sur cet appareil. Gardez une copie dans un fichier pour le retrouver après un changement de téléphone.</p>
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn btn-secondary" onclick="sauverCahier()">Sauvegarder le Cahier</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('cahierFile').click()">Restaurer le Cahier</button>
+        </div>
+        <input type="file" id="cahierFile" style="display:none" onchange="restaurerCahier(this)"/>
+        <p id="cahierMsg" role="status" style="font-size:13px;line-height:1.5;color:var(--gold2);margin-top:8px"></p>
       </div>
     </div>
 
@@ -963,7 +973,7 @@ let state={
   clearConfirm:false,
 };
 
-const HIST_KEY="geo:history";
+const HIST_KEY="geo:history",HIST_MAX=2000;
 function loadHistory(){
   try{
     if(window.storage){
@@ -1251,7 +1261,7 @@ function finalizeTheme(mothers,title){
   state.timestamp=now.toISOString();state.currentId=id;state.notes="";state.selectedHouse=null;
 
   const entry={id,title,timestamp:now.toISOString(),mothers,notes:""};
-  state.history=[entry,...state.history].slice(0,10);
+  state.history=[entry,...state.history].slice(0,HIST_MAX);
   saveHistory(state.history);
 
   renderResult();
@@ -2095,7 +2105,7 @@ function flashShareBtn(txt){
 ════════════════════════════════════════════════════════════════ */
 function renderHistory(){
   const h=state.history;
-  document.getElementById("histCount").textContent=`Historique (${h.length}/10)`;
+  document.getElementById("histCount").textContent=`Historique (${h.length})`;
   if(h.length===0){document.getElementById("histList").innerHTML='<p style="color:var(--text2);font-size:13px">Aucun thème enregistré.</p>';return;}
   document.getElementById("histList").innerHTML=h.map(entry=>{
     const ts=new Date(entry.timestamp).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"});
@@ -2103,14 +2113,14 @@ function renderHistory(){
     return`<div class="hist-item">
       ${isRenaming
         ?`<div style="flex:1;display:flex;gap:6px">
-            <input type="text" id="renameInput" value="${entry.title}" style="flex:1;padding:6px 10px;font-size:13px" onkeydown="if(event.key==='Enter')confirmRename('${entry.id}')"/>
+            <input type="text" id="renameInput" value="${escHTML(entry.title)}" style="flex:1;padding:6px 10px;font-size:13px" onkeydown="if(event.key==='Enter')confirmRename('${entry.id}')"/>
             <button class="fix-btn" onclick="confirmRename('${entry.id}')">✓</button>
             <button class="fix-btn-ghost" onclick="state.renaming=null;renderHistory()">✕</button>
           </div>`
         :`<div class="hist-inner" onclick="loadHistoryEntry('${entry.id}')">
-            <div class="hist-title">${entry.title}</div>
+            <div class="hist-title">${escHTML(entry.title)}</div>
             <div class="hist-date">${ts}</div>
-            ${entry.notes?`<div class="hist-note">📝 ${entry.notes.slice(0,50)}${entry.notes.length>50?"…":""}</div>`:""}
+            ${entry.notes?`<div class="hist-note">📝 ${escHTML(entry.notes.slice(0,50))}${entry.notes.length>50?"…":""}</div>`:""}
           </div>
           <div class="hist-dots">${entry.mothers.slice().reverse().map(m=>dotsHTML(m,"sm")).join("")}</div>
           <button class="rename-btn" onclick="state.renaming='${entry.id}';renderHistory()">✏️</button>
@@ -2155,6 +2165,74 @@ function confirmClearHistory(){
   }
   state.clearConfirm=false;
   state.history=[];saveHistory([]);renderHistory();
+}
+
+/* ── Sauvegarde et restauration du Cahier (thèmes, notes, matchs) ──
+   Les clés d'IA et l'activation ne sont jamais mises dans le fichier. */
+function cahierMsg(t){document.getElementById("cahierMsg").textContent=t;}
+function lireMatchs(){try{const m=JSON.parse(localStorage.getItem("ramlou_matchs")||"[]");return Array.isArray(m)?m:[];}catch{return[];}}
+async function sauverCahier(){
+  const n=state.history.length,matchs=lireMatchs();
+  if(!n&&!matchs.length){cahierMsg("Le Cahier est vide : rien à sauvegarder.");return;}
+  const d=new Date(),p=x=>String(x).padStart(2,"0");
+  const nom=`Ramlou-Cahier-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.txt`;
+  const blob=new Blob([JSON.stringify({app:"Ramlou",type:"cahier",format:1,date:d.toISOString(),themes:state.history,matchs})],{type:"text/plain"});
+  if(window.RamlouAndroid){
+    let ok=false;
+    try{ok=!!RamlouAndroid.shareFile&&RamlouAndroid.shareFile(await blobToBase64(blob),nom,"text/plain");}catch(e){}
+    cahierMsg(ok?`${n} thème${n>1?"s":""} dans le fichier. Choisissez où le garder : Drive, WhatsApp, e-mail…`:"Sauvegarde impossible sur cet appareil.");
+    return;
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nom;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  cahierMsg(`${n} thème${n>1?"s":""} dans le fichier ${nom}.`);
+}
+/* Le fichier peut venir de n'importe qui : on ne garde que des champs connus, sans balises. */
+const txtSur=(v,max)=>String(v==null?"":v).replace(/</g,"‹").replace(/>/g,"›").slice(0,max);
+const idSur=v=>/^[\w-]{1,60}$/.test(String(v));
+function themeSur(t){
+  if(!t||!idSur(t.id)||!Array.isArray(t.mothers)||t.mothers.length!==4||!t.mothers.every(m=>/^[12]{4}$/.test(m)))return null;
+  const d=new Date(t.timestamp);if(isNaN(d))return null;
+  const o={id:String(t.id),title:txtSur(t.title,300)||"Thème sans titre",timestamp:d.toISOString(),mothers:t.mothers.map(String),notes:txtSur(t.notes,100000)};
+  if(t.match)o.match={a:txtSur(t.match.a,100),b:txtSur(t.match.b,100)};
+  return o;
+}
+function nettoyer(v){
+  if(typeof v==="string")return txtSur(v,5000).replace(/"/g,"”");
+  if(Array.isArray(v))return v.map(nettoyer);
+  if(v&&typeof v==="object")return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,nettoyer(x)]));
+  return v;
+}
+function restaurerCahier(input){
+  const f=input.files&&input.files[0];input.value="";
+  if(!f)return;
+  if(f.size>20e6){cahierMsg("Ce fichier est trop gros pour être une sauvegarde de Ramlou.");return;}
+  const rd=new FileReader();
+  rd.onerror=()=>cahierMsg("Lecture du fichier impossible.");
+  rd.onload=()=>{
+    let d=null;try{d=JSON.parse(String(rd.result).replace(/^\uFEFF/,""));}catch(e){}
+    if(!d||d.app!=="Ramlou"||d.type!=="cahier"||!Array.isArray(d.themes)){cahierMsg("Ce fichier n'est pas une sauvegarde du Cahier de Ramlou.");return;}
+    const map=new Map(state.history.map(h=>[h.id,h]));let plus=0,deja=0,ignores=0;
+    d.themes.forEach(t=>{
+      const o=themeSur(t);if(!o){ignores++;return;}
+      const h=map.get(o.id);
+      if(!h){map.set(o.id,o);plus++;}
+      else{deja++;if(!h.notes&&o.notes)map.set(o.id,{...h,notes:o.notes});}
+    });
+    const total=[...map.values()].sort((a,b)=>a.timestamp<b.timestamp?1:a.timestamp>b.timestamp?-1:0);
+    if(total.length>HIST_MAX){cahierMsg(`Restauration annulée : le Cahier dépasserait ${HIST_MAX} thèmes.`);return;}
+    const ms=lireMatchs(),vus=new Set(ms.map(m=>m.id));
+    (Array.isArray(d.matchs)?d.matchs:[]).forEach(m=>{
+      if(m&&idSur(m.id)&&!vus.has(m.id)&&m.pred&&Array.isArray(m.pred.fin)){vus.add(m.id);ms.push(nettoyer(m));}
+    });
+    try{
+      localStorage.setItem(HIST_KEY,JSON.stringify(total));
+      localStorage.setItem("ramlou_matchs",JSON.stringify(ms));
+    }catch(e){cahierMsg("Mémoire de l'appareil pleine : restauration impossible.");return;}
+    state.history=total;renderHistory();
+    cahierMsg(`${plus} thème${plus>1?"s ajoutés":" ajouté"}`+(deja?`, ${deja} déjà présent${deja>1?"s":""}`:"")+(ignores?`, ${ignores} illisible${ignores>1?"s":""}`:"")+".");
+  };
+  rd.readAsText(f);
 }
 
 /* ════════════════════════════════════════════════════════════════
@@ -2977,7 +3055,7 @@ function methodeHTML(){
   h+=`<div class="card"><span class="eyebrow">Pour corriger un mauvais résultat</span><p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Écrire la figure du résultat autant de fois que son nombre (par exemple une figure de code 2211 s'écrit 2211 fois), recueillir le nassi, le mettre dans une boîte et le chauffer jusqu'à évaporation complète, pendant plusieurs jours (5, 6 ou 7 selon le cas). On peut aussi mélanger le nassi à du lait frais pour le boire et se laver.</p></div>`;
   return h;
 }
-const APP_VERSION="1.9.5";
+const APP_VERSION="1.9.6";
 function openAbout(){
   const nb=(typeof LIVRE!=="undefined")?LIVRE.length:0;
   const li=a=>a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("");
@@ -2996,7 +3074,7 @@ function openAbout(){
      "Sadaka du résultat, vérification du tirage, 2e et 3e année",
      "Interprétation par IA (Claude ou Gemini, avec votre propre clé)",
      "Export vers ChatGPT ou vers Meta IA dans WhatsApp",
-     "Cahier du géomancien, match de football, recettes, chapelet, cours et quiz",
+     "Cahier du géomancien (avec sauvegarde et restauration), match de football, recettes, chapelet, cours et quiz",
      "Rassam Quran : rédacteur de sourates avec tout le Coran, insertions, translittération, lettres détachées et sourate écrite à l'envers",
      "Kâtib al-Qur’ân : le Coran (114 sourates, hors ligne) écrit avec voyelles, sans voyelles ou en Khat Muhmal",
      "Khatims : Moussalas 3×3, Mourabbah 4×4 et Moukhams 5×5 calculés par le PM (nombre ou texte arabe en abjad), saisie manuelle, bayt khâlî, copies et export Word ou PDF",
@@ -3528,7 +3606,7 @@ window.openMatch=function(id){
   if(hist){state.mothers=hist.mothers;state.chart=buildChart(hist.mothers);state.year=1;state.title=hist.title;state.timestamp=hist.timestamp;state.currentId=hist.id;state.notes=hist.notes||"";
     const e=matchDB().find(x=>x.id===id);state.match={a:e?.a||hist.match?.a||"Équipe A",b:e?.b||hist.match?.b||"Équipe B",themeId:id};renderResult();showMatchReading();return;}
   const e=matchDB().find(x=>x.id===id);if(!e)return;
-  $id("matchRoot").innerHTML=`<div class="card"><span class="eyebrow">${escHTML(e.a)} – ${escHTML(e.b)}</span><p style="font-size:12.5px;color:var(--text2)">Le thème de ce match n'est plus dans le Cahier (seuls les 10 derniers thèmes sont gardés). Prévu : ${e.pred.fin[0]}-${e.pred.fin[1]}.</p></div>${matchResultForm(e)}<div class="btn-row"><button class="btn btn-ghost" onclick="showMatchHistory()">← Historique</button></div>${themeBackBtn()}`;
+  $id("matchRoot").innerHTML=`<div class="card"><span class="eyebrow">${escHTML(e.a)} – ${escHTML(e.b)}</span><p style="font-size:12.5px;color:var(--text2)">Le thème de ce match n'est plus dans le Cahier (il a été effacé). Prévu : ${e.pred.fin[0]}-${e.pred.fin[1]}.</p></div>${matchResultForm(e)}<div class="btn-row"><button class="btn btn-ghost" onclick="showMatchHistory()">← Historique</button></div>${themeBackBtn()}`;
   showPage("match");
 };
 window.delMatch=function(id){matchSave(matchDB().filter(x=>x.id!==id));showMatchHistory();};
@@ -3725,7 +3803,7 @@ const D={
 "🍀 Réparer la chance":["🍀 Jëfandikoo ngir yeesal wërsëg","🍀 إصلاح الحظ"],"Réparer la chance":["Yeesal wërsëg","إصلاح الحظ"],
 "À propos de Ramlou":["Ci mbiri Ramlou","حول رملو"],"À propos":["Ci mbiri app bi","حول التطبيق"],"Version, contenu et conseils d'utilisation":["Wersiyoŋ, li ci biir ak naka lañuy jëfandikoo","الإصدار والمحتوى ونصائح الاستخدام"],"WhatsApp · Meta IA":["WhatsApp · Meta IA","واتساب · Meta IA"],"Fermer":["Tëj","إغلاق"],
 "📜 Lexique Latourou":["📜 Téereb Latourou","📜 معجم لاتورو"],"📜 Chaklas du Lexique Latourou":["📜 Chaklay Téereb Latourou","📜 شكلات معجم لاتورو"],"📜 Véracité du thème (Lexique Latourou)":["📜 Dëggu ramli bi (Téereb Latourou)","📜 صدق الطالع (معجم لاتورو)"],
-"Accueil":["Kër","الرئيسية"],"Tracer":["Rëdd","ارسم"],"Cahier":["Kayé","الدفتر"],"Chapelet":["Kurus","السبحة"],"Biblioth.":["Bibliyoték","المكتبة"],"Bibliothèque":["Bibliyoték","المكتبة"],
+"Accueil":["Kër","الرئيسية"],"Sauvegarde du Cahier":["Denc Kayé bi","نسخة من الدفتر"],"Sauvegarder le Cahier":["Denc Kayé bi","حفظ الدفتر"],"Restaurer le Cahier":["Delloo Kayé bi","استعادة الدفتر"],"Tracer":["Rëdd","ارسم"],"Cahier":["Kayé","الدفتر"],"Chapelet":["Kurus","السبحة"],"Biblioth.":["Bibliyoték","المكتبة"],"Bibliothèque":["Bibliyoték","المكتبة"],
 "Tracer un nouveau thème":["Rëdd ramli bu bees","ارسم طالعاً جديداً"],"Méthode traditionnelle ou instantanée":["Ni ñu ko daan def walla ci saa si","بالطريقة التقليدية أو الفورية"],
 "Entrer un thème déjà tracé":["Duggal ramli bu ñu rëddoon","أدخل طالعاً مرسوماً"],"Saisie manuelle des 4 mères":["Bind 4 ndey yi ak sa loxo","إدخال الأمهات الأربع يدوياً"],
 "Cahier du Géomancien":["Kayéb ramlikat bi","دفتر الرمّال"],"Historique de vos thèmes tracés":["Ramli yi nga rëddoon","سجل الطوالع المرسومة"],
