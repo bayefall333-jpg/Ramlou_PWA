@@ -323,6 +323,10 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
           <div class="hb-icon" data-notr>✒</div>
           <div class="hb-text"><h3>Kâtib al-Qur’ân</h3><p>Écrire le Coran : avec voyelles, sans voyelles, Khat Muhmal</p></div>
         </button>
+        <button class="home-btn" onclick="showScribe()">
+          <div class="hb-icon" data-notr>⁘</div>
+          <div class="hb-text"><h3>Scribe</h3><p>Écrire une figure un nombre de fois, ou en grille de 16</p></div>
+        </button>
         <button class="home-btn" onclick="showKhatim()">
           <div class="hb-icon" data-notr>▦</div>
           <div class="hb-text"><h3>Khatims (carrés magiques)</h3><p>Moussalas, Mourabbah, Moukhams : calcul, saisie, copies</p></div>
@@ -397,6 +401,9 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
         <button class="btn btn-secondary" onclick="showRecettes('theme')">🧪 Recettes et secrets pour ce thème</button>
       </div>
       <div class="card" style="padding:10px">
+        <button class="btn btn-secondary" onclick="showScribe()">Figures favorables et Scribe</button>
+      </div>
+      <div class="card" style="padding:10px">
         <button class="btn btn-secondary" onclick="showMatchReading()">⚽ Lecture du match (football)</button>
       </div>
       <div class="card" style="padding:10px">
@@ -435,6 +442,34 @@ textarea{resize:vertical;min-height:80px;line-height:1.5}
     <div class="page" id="page-apprendre"><div id="apprendreRoot"></div></div>
     <div class="page" id="page-rassam"><div id="rassamRoot"></div></div>
     <!-- ═══════════════════════════════ KHATIMS ═══════════════════════════════ -->
+    <!-- ═══════════════════════════════ SCRIBE ═══════════════════════════════ -->
+    <div class="page" id="page-scribe"><div class="kh">
+      <div class="card">
+        <span class="eyebrow">Scribe</span>
+        <p class="kh-sub">Écrire une figure un nombre de fois, ou en grille de 16</p>
+        <div id="scTheme"></div>
+        <label class="rs-lbl" for="scFig">Figure à écrire</label>
+        <select id="scFig"></select>
+        <label class="rs-lbl" for="scIn">Figure intérieure (facultatif)</label>
+        <select id="scIn"></select>
+        <label class="rs-lbl">Présentation</label>
+        <div class="kh-seg" id="scMode"><button data-m="n">Nombre de fois</button><button data-m="g">Grille de 16 (4×4)</button></div>
+        <div id="scNBox">
+          <label class="rs-lbl" for="scN">Nombre de fois (1 à 10 000)</label>
+          <input type="number" inputmode="numeric" id="scN" min="1" max="10000">
+          <label class="kh-chk"><input type="checkbox" id="scNum"> Numéroter</label>
+        </div>
+      </div>
+      <div class="card">
+        <span class="eyebrow" id="scTitle" data-notr></span>
+        <div id="scPrev" data-notr></div>
+        <div class="kh-row"><button class="btn btn-primary" id="scPrint">🖨 Imprimer</button></div>
+        <div class="kh-row"><button class="btn btn-secondary" id="scExp">Exporter (Word)</button><button class="btn btn-secondary" id="scShare">Partager</button></div>
+        <p class="kh-msg" id="scMsg" role="status"></p>
+        <p class="kh-note">Pour un PDF, touchez Imprimer puis choisissez « Enregistrer au format PDF ».</p>
+      </div>
+    </div></div>
+
     <div class="page" id="page-khatim"><div class="kh">
       <div class="card">
         <span class="eyebrow">Khatims</span>
@@ -2942,7 +2977,7 @@ function methodeHTML(){
   h+=`<div class="card"><span class="eyebrow">Pour corriger un mauvais résultat</span><p style="font-size:12.5px;line-height:1.6;color:var(--text2);margin:6px 0">Écrire la figure du résultat autant de fois que son nombre (par exemple une figure de code 2211 s'écrit 2211 fois), recueillir le nassi, le mettre dans une boîte et le chauffer jusqu'à évaporation complète, pendant plusieurs jours (5, 6 ou 7 selon le cas). On peut aussi mélanger le nassi à du lait frais pour le boire et se laver.</p></div>`;
   return h;
 }
-const APP_VERSION="1.9.2";
+const APP_VERSION="1.9.4";
 function openAbout(){
   const nb=(typeof LIVRE!=="undefined")?LIVRE.length:0;
   const li=a=>a.map(x=>`<li style="margin:3px 0">${x}</li>`).join("");
@@ -4279,7 +4314,7 @@ function zip(files){
   const enc=new TextEncoder(),parts=[],cen=[];let off=0;
   const u16=v=>[v&255,(v>>>8)&255],u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
   files.forEach(([name,str])=>{
-    const nm=enc.encode(name),d=enc.encode(str),c=crc32(d);
+    const nm=enc.encode(name),d=typeof str==="string"?enc.encode(str):str,c=crc32(d);
     const hd=[...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0)];
     parts.push(new Uint8Array(hd),nm,d);
     cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
@@ -4409,6 +4444,191 @@ if(window.R17&&R17.D)Object.assign(R17.D,{
   "Word (.docx)":["Word (.docx)","وورد (.docx)"],"PDF / Imprimer":["PDF / Móol","PDF / طباعة"],"Copier le texte (toutes les copies)":["Duppi mbind mi (duppi yépp)","نسخ النص (كل النسخ)"],
   "Les exports commencent par la Basmala alignée à droite, suivie des copies du khatim.":["Bismilaa mi ngi ci kaw ci ndijoor, duppi yu khatim bi topp ko.","تبدأ الملفات بالبسملة إلى اليمين، تليها نسخ الخاتم."],
   "Calcul":["Waññ","الحساب"],"Vérification":["Saytu","التحقق"]
+});
+})();
+</script>
+
+<style>
+#page-scribe select,#page-scribe input[type=number]{width:100%;padding:10px;font-size:15px;font-family:inherit;background:var(--bg3);color:var(--text);border:1px solid rgba(244,169,66,.25);border-radius:var(--radiusSm)}
+#scPrev{background:#fdf6e3;color:#6b5d4a;border-radius:var(--radiusSm);margin:8px 0 10px;font-size:11px}
+#scPrev.n{display:flex;flex-wrap:wrap;gap:22px 16px;padding:14px;max-height:300px;overflow:auto}
+#scPrev.n>div{display:flex;flex-direction:column;align-items:center;gap:3px}
+#scPrev.g{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid #111;border-radius:0}
+#scPrev.g>div{display:flex;justify-content:center;padding:12px 2px;border:1px solid #111}
+.sc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sc-chips button{display:flex;align-items:center;gap:7px;padding:7px 9px;font-size:12px;text-align:left;border:1px solid rgba(244,169,66,.25);border-radius:var(--radiusSm);background:var(--bg2);color:var(--text);font-family:inherit}
+.sc-chips button.on{border-color:var(--gold);background:rgba(244,169,66,.14)}
+.sc-chips small{display:block;color:var(--text2);font-size:10.5px}
+@media print{
+  #khPrint .scp-t{font-size:12pt;text-align:center;margin:0 0 6mm;font-family:Georgia,serif}
+  #khPrint .scp-n{display:flex;flex-wrap:wrap;gap:5mm 4.5mm}
+  #khPrint .scp-n>div{display:flex;flex-direction:column;align-items:center;font-size:5.5pt;color:#555;break-inside:avoid;page-break-inside:avoid}
+  #khPrint table.scp-g{margin:0 auto}
+  #khPrint .scp-g td{width:42mm;height:55mm;line-height:0}
+}
+</style>
+<script>
+/* ── SCRIBE : écrire une figure N fois ou en grille de 16 (impression, export Word, partage) ── */
+(function(){
+const $=id=>document.getElementById(id),K="ramlou_scribe",MAXN=10000,MAXIMG=1000;
+/* Règle choisie par l'utilisateur : [clé, nom, explication] */
+const RULES=[
+  ["carte","Bonnes figures","Figures décrites comme favorables dans la Bibliothèque."],
+  ["sahind","Figures sahind","Figures classées sahind (heureuses) dans le Livre."],
+  ["chance","Réparer la chance","La figure à écrire et son nombre de fois, d'après le calcul des Recettes."],
+  ["tout","Toutes les figures du thème","Les figures sorties dans le thème, sans tri."]];
+let S={f:"2121",i:"",m:"n",n:100,num:false,r:"carte"},ok=false;
+try{Object.assign(S,JSON.parse(localStorage.getItem(K)||"{}"));}catch(e){}
+if(!RULES.some(x=>x[0]===S.r))S.r="carte";
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));}catch(e){}};
+const name=c=>{const f=figByCode(c);return f?f.name:c;};
+const grid=()=>S.m==="g";
+const count=()=>grid()?16:Math.min(MAXN,Math.max(1,parseInt(S.n,10)||1));
+const label=()=>name(S.f)+(S.i?" + "+name(S.i):"");
+const title=()=>label()+(grid()?" · 4×4":" × "+count().toLocaleString("fr-FR"));
+const fname=()=>("scribe-"+name(S.f)+(S.i?"-"+name(S.i):"")+(grid()?"-4x4":"-"+count())).replace(/[^\w-]+/g,"-").toLowerCase();
+const msg=t=>{$("scMsg").textContent=t;};
+/* Points de la figure, r = rayon : {w,h,p:[x,y,rayon,intérieur]} */
+function geo(r){
+  const g=r*1.2,rg=r*1.5,ir=r*.55,ig=r*.4,irg=r*.55,iw=ir*4+ig,w=r*4+(S.i?g*2+iw:g),h=r*8+rg*3,p=[];
+  [...S.f].forEach((l,k)=>{const y=r+k*(r*2+rg);if(l==="2")p.push([r,y,r,0],[w-r,y,r,0]);else p.push([w/2,y,r,0]);});
+  if(S.i){const y0=(h-ir*8-irg*3)/2,x0=(w-iw)/2;[...S.i].forEach((l,k)=>{const y=y0+ir+k*(ir*2+irg);if(l==="2")p.push([x0+ir,y,ir,1],[x0+iw-ir,y,ir,1]);else p.push([w/2,y,ir,1]);});}
+  return{w,h,p};
+}
+const COL=["#111111","#2f6fb0"];
+function svg(r,unit){
+  const g=geo(r);
+  return'<svg xmlns="http://www.w3.org/2000/svg" width="'+g.w.toFixed(2)+unit+'" height="'+g.h.toFixed(2)+unit+'" viewBox="0 0 '+g.w.toFixed(2)+" "+g.h.toFixed(2)+'">'+g.p.map(q=>'<circle cx="'+q[0].toFixed(2)+'" cy="'+q[1].toFixed(2)+'" r="'+q[2].toFixed(2)+'" fill="'+COL[q[3]]+'"/>').join("")+"</svg>";
+}
+function dots(x,g,ox,oy){g.p.forEach(q=>{x.fillStyle=COL[q[3]];x.beginPath();x.arc(ox+q[0],oy+q[1],q[2],0,Math.PI*2);x.fill();});}
+/* ── Écran ── */
+function render(){
+  const o=FIGURES.map(f=>'<option value="'+f.code+'">'+escHTML(f.name)+"</option>").join("");
+  if(!$("scFig").options.length){$("scFig").innerHTML=o;$("scIn").innerHTML='<option value="">Aucune</option>'+o;}
+  $("scFig").value=S.f;$("scIn").value=S.i;if(document.activeElement!==$("scN"))$("scN").value=S.n;$("scNum").checked=S.num;
+  [...$("scMode").children].forEach(b=>{const on=b.dataset.m===S.m;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});
+  $("scNBox").style.display=grid()?"none":"";
+  const T=$("scTheme");
+  if(state.chart){
+    const m=new Map();state.chart.forEach(e=>{if(!m.has(e.code))m.set(e.code,[]);m.get(e.code).push("M"+e.houseId);});
+    const q=S.r==="chance"&&m.size>1?chanceCalc():null;
+    const L=[...m].filter(([c])=>S.r==="tout"||(S.r==="carte"&&figByCode(c).valence==="favorable")||(S.r==="sahind"&&SAD.has(c))||(q&&q.fois&&q.code===c));
+    T.innerHTML='<label class="rs-lbl" for="scRule">Figures favorables du thème, selon</label><select id="scRule">'+RULES.map(x=>'<option value="'+x[0]+'"'+(x[0]===S.r?" selected":"")+">"+x[1]+"</option>").join("")+'</select><p class="kh-note" style="margin-bottom:8px">'+RULES.find(x=>x[0]===S.r)[2]+"</p>"+
+      (L.length?'<div class="sc-chips">'+L.map(([c,h])=>'<button data-c="'+c+'"'+(q?' data-n="'+q.fois+'"':"")+' class="'+(c===S.f?"on":"")+'" aria-pressed="'+(c===S.f)+'">'+dotsHTML(c,"sm")+"<span>"+escHTML(name(c))+"<small>"+(q?"M"+q.maison+" × "+q.fois:h.join(", "))+"</small></span></button>").join("")+"</div>"
+      :'<p class="kh-note">Aucune figure dans ce thème avec cette règle.</p>');
+  }else T.innerHTML="";
+  $("scTitle").textContent=title();
+  const n=count(),k=Math.min(n,24),s=svg(grid()?6:5,"px");let h="";
+  for(let i=1;i<=k;i++)h+="<div>"+(!grid()&&S.num?i:"")+s+"</div>";
+  if(n>k)h+='<div style="align-self:center">… + '+(n-k).toLocaleString("fr-FR")+"</div>";
+  $("scPrev").className=S.m;$("scPrev").innerHTML=h;
+}
+/* ── Imprimer : même cadre d'impression que les Khatims ── */
+function doPrint(){
+  let p=$("khPrint");if(!p){p=document.createElement("div");p.id="khPrint";p.setAttribute("data-notr","");document.body.appendChild(p);}
+  const s=svg(grid()?3.6:1.15,"mm");let h='<div class="scp-t">'+escHTML(title())+"</div>";
+  if(grid())h+='<table class="scp-g">'+("<tr>"+("<td>"+s+"</td>").repeat(4)+"</tr>").repeat(4)+"</table>";
+  else{h+='<div class="scp-n">';for(let i=1,n=count();i<=n;i++)h+="<div>"+(S.num?"<span>"+i+"</span>":"")+s+"</div>";h+="</div>";}
+  p.innerHTML=h;
+  document.body.classList.remove("rs-printing");document.body.classList.add("kh-printing");document.documentElement.classList.add("kh-printing");
+  if(window.RamlouAndroid){
+    if(RamlouAndroid.printPage){try{RamlouAndroid.printPage(title());msg("");}catch(e){msg("Impression impossible.");}}
+    else msg("Mettez Ramlou à jour pour imprimer.");
+    return;
+  }
+  setTimeout(()=>window.print(),60);
+}
+/* ── Exporter : Word, une seule image répétée ── */
+function pngOf(){const g=geo(30),c=document.createElement("canvas");c.width=Math.ceil(g.w);c.height=Math.ceil(g.h);dots(c.getContext("2d"),g,0,0);
+  const b=atob(c.toDataURL("image/png").split(",")[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function docx(){
+  const g=geo(1),hh=grid()?1260000:378000,ww=Math.round(hh*g.w/g.h),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',O="http://schemas.openxmlformats.org/";
+  const pic=i=>'<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+ww+'" cy="'+hh+'"/><wp:docPr id="'+i+'" name="f'+i+'"/><a:graphic><a:graphicData uri="'+O+'drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+i+'" name="f"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+ww+'" cy="'+hh+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+  const txt=(t,z)=>'<w:r><w:rPr><w:sz w:val="'+z+'"/></w:rPr><w:t xml:space="preserve">'+escHTML(t)+"</w:t></w:r>";
+  let b='<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr>'+txt(title(),24)+"</w:p>";
+  if(grid()){
+    const bd=k=>"<w:"+k+' w:val="single" w:sz="10" w:space="0" w:color="000000"/>';let i=1;
+    b+='<w:tbl><w:tblPr><w:tblW w:w="9200" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(bd).join("")+'</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+'<w:gridCol w:w="2300"/>'.repeat(4)+"</w:tblGrid>";
+    for(let r=0;r<4;r++){b+='<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="2900" w:hRule="exact"/></w:trPr>';for(let c=0;c<4;c++)b+='<w:tc><w:tcPr><w:tcW w:w="2300" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr>'+pic(i++)+"</w:p></w:tc>";b+="</w:tr>";}
+    b+="</w:tbl><w:p/>";
+  }else{
+    const a=[];for(let i=1,n=count();i<=n;i++)a.push((S.num?txt(i+" ",12):"")+pic(i)+txt("   ",20));
+    /* un paragraphe par ligne : Word reste fluide avec des milliers de figures */
+    const per=Math.max(1,Math.floor(10100/(ww/635+165+(S.num?380:0))));
+    for(let k=0;k<a.length;k+=per)b+='<w:p><w:pPr><w:spacing w:before="120" w:after="120"/></w:pPr>'+a.slice(k,k+per).join("")+"</w:p>";
+  }
+  b+='<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>';
+  return KHATIM.zip([
+    ["[Content_Types].xml",X+'<Types xmlns="'+O+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+    ["_rels/.rels",X+'<Relationships xmlns="'+O+'package/2006/relationships"><Relationship Id="rId1" Type="'+O+'officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ["word/_rels/document.xml.rels",X+'<Relationships xmlns="'+O+'package/2006/relationships"><Relationship Id="rId1" Type="'+O+'officeDocument/2006/relationships/image" Target="media/figure.png"/></Relationships>'],
+    ["word/document.xml",X+'<w:document xmlns:w="'+O+'wordprocessingml/2006/main" xmlns:r="'+O+'officeDocument/2006/relationships" xmlns:wp="'+O+'drawingml/2006/wordprocessingDrawing" xmlns:a="'+O+'drawingml/2006/main" xmlns:pic="'+O+'drawingml/2006/picture"><w:body>'+b+"</w:body></w:document>"],
+    ["word/media/figure.png",pngOf()]]);
+}
+const DOCX="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+function download(blob,nm){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);}
+async function androidFile(blob,nm){
+  if(!RamlouAndroid.shareFile){msg("Mettez Ramlou à jour pour exporter.");return;}
+  let r=false;try{r=RamlouAndroid.shareFile(await blobToBase64(blob),nm,blob.type);}catch(e){}
+  msg(r?"Choisissez où enregistrer ou envoyer le fichier.":"Export impossible.");
+}
+async function doExport(){
+  const blob=new Blob([docx()],{type:DOCX}),nm=fname()+".docx";
+  if(window.RamlouAndroid)return androidFile(blob,nm);
+  download(blob,nm);msg("Fichier Word téléchargé : "+nm);
+}
+/* ── Partager : image jusqu'à MAXIMG figures, fichier Word au-delà ── */
+function image(){
+  const n=count(),q=grid(),g=geo(q?16:7),cols=q?4:Math.min(n,Math.max(8,Math.ceil(Math.sqrt(n*1.1)))),rows=Math.ceil(n/cols);
+  const cw=q?200:Math.max(g.w+20,S.num?44:0),ch=q?260:g.h+(S.num?30:20),M=30,H=56;
+  const c=document.createElement("canvas");c.width=Math.ceil(Math.max(cols*cw+M*2,360));c.height=Math.ceil(rows*ch+M*2+H);
+  const x=c.getContext("2d"),x0=(c.width-cols*cw)/2,y0=M+H;x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+  x.fillStyle="#111";x.textAlign="center";x.font="24px Georgia,serif";x.fillText(title(),c.width/2,M+24,c.width-20);
+  for(let i=0;i<n;i++){const X0=x0+(i%cols)*cw,Y0=y0+Math.floor(i/cols)*ch;
+    if(q){x.strokeStyle="#111";x.lineWidth=2;x.strokeRect(X0,Y0,cw,ch);}
+    if(!q&&S.num){x.fillStyle="#555";x.font="10px Georgia,serif";x.fillText(i+1,X0+cw/2,Y0+9);}
+    dots(x,g,X0+(cw-g.w)/2,q?Y0+(ch-g.h)/2:Y0+(S.num?13:0));}
+  return new Promise(r=>c.toBlob(r,"image/png"));
+}
+async function doShare(){
+  const img=count()<=MAXIMG,blob=img?await image():new Blob([docx()],{type:DOCX}),nm=fname()+(img?".png":".docx");
+  if(window.RamlouAndroid){
+    if(img&&RamlouAndroid.shareImage){let r=false;try{r=RamlouAndroid.shareImage(await blobToBase64(blob),title(),title());}catch(e){}msg(r?"":"Partage impossible.");return;}
+    return androidFile(blob,nm);
+  }
+  const f=new File([blob],nm,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:title()});msg("");return;}catch(e){if(e&&e.name==="AbortError"){msg("Partage annulé.");return;}}
+  }
+  download(blob,nm);msg("Partage direct indisponible ici : fichier téléchargé ("+nm+").");
+}
+/* ── Branchements ── */
+function set(k,v){S[k]=v;save();msg("");render();}
+function busy(fn){return async e=>{const b=e.currentTarget;b.disabled=true;msg("Préparation…");await new Promise(r=>setTimeout(r,30));try{await fn();}catch(x){msg("Une erreur est survenue. Essayez un nombre plus petit.");}b.disabled=false;};}
+function init(){
+  if(ok)return;ok=true;
+  $("scFig").onchange=e=>set("f",e.target.value);$("scIn").onchange=e=>set("i",e.target.value);
+  $("scNum").onchange=e=>set("num",e.target.checked);$("scN").oninput=e=>set("n",e.target.value);
+  $("scN").onchange=()=>{S.n=count();$("scN").value=S.n;save();render();};
+  $("scMode").onclick=e=>{const b=e.target.closest("button");if(b)set("m",b.dataset.m);};
+  $("scTheme").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;S.f=b.dataset.c;if(b.dataset.n){S.n=Math.min(MAXN,+b.dataset.n);S.m="n";}save();msg("");render();};
+  $("scTheme").onchange=e=>{if(e.target.id==="scRule")set("r",e.target.value);};
+  $("scPrint").onclick=()=>{msg("");doPrint();};$("scExp").onclick=busy(doExport);$("scShare").onclick=busy(doShare);
+}
+/* showScribe() ; showScribe(code) ; showScribe(code, nombre) */
+window.showScribe=function(code,n){
+  if(code&&figByCode(code)){S.f=code;S.i="";}
+  if(n){S.n=Math.min(MAXN,Math.max(1,n));S.m="n";}
+  save();init();PAGE_TITLES.scribe="Scribe";msg("");render();showPage("scribe");
+};
+window.SCRIBE={docx,image,get S(){return S;},set};
+/* Traductions wolof / arabe */
+if(window.R17&&R17.D)Object.assign(R17.D,{
+  "Scribe":["Bindkat","الكاتب"],"Écrire une figure un nombre de fois, ou en grille de 16":["Bind benn figuur ay yoon, wala ci 16 néeg","كتابة شكل عددًا من المرات أو في شبكة من 16"],
+  "Figures favorables et Scribe":["Figuur yu baax ak Scribe","الأشكال السعيدة والكاتب"],
+  "Figures favorables du thème, selon":["Figuur yu baax yi ci tém bi, ci","الأشكال السعيدة في التخت حسب"],"Bonnes figures":["Figuur yu baax","الأشكال الحسنة"],"Figures sahind":["Figuur sahind","الأشكال السعيدة"],"Toutes les figures du thème":["Figuur yépp ci tém bi","كل أشكال التخت"],"Figure à écrire":["Figuur biy bind","الشكل المراد كتابته"],"Figure intérieure (facultatif)":["Figuur bi ci biir","الشكل الداخلي (اختياري)"],
+  "Présentation":["Anam","طريقة العرض"],"Nombre de fois":["Ñaata yoon","عدد المرات"],"Nombre de fois (1 à 10 000)":["Ñaata yoon (1 ba 10 000)","عدد المرات (1 إلى 10000)"],
+  "Grille de 16 (4×4)":["16 néeg (4×4)","شبكة 16 (4×4)"],"Exporter (Word)":["Yónnee (Word)","تصدير (Word)"],"Partager":["Séddoo","مشاركة"]
 });
 })();
 </script>
